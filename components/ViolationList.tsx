@@ -32,8 +32,8 @@ export const STATUS: Record<
     icon: Minus,
     label: "Değerlendirilmedi",
     text: "text-ink-soft",
-    badge: "bg-blue-50 text-ink-soft",
-    dot: "bg-blue-100 text-ink-soft",
+    badge: "bg-brand-50 text-ink-soft",
+    dot: "bg-brand-100 text-ink-soft",
   },
 };
 
@@ -47,6 +47,7 @@ function Row({
   compact,
   onEnter,
   onLeave,
+  index,
 }: {
   icon: React.ReactNode;
   title: string;
@@ -57,6 +58,8 @@ function Row({
   compact?: boolean;
   onEnter?: () => void;
   onLeave?: () => void;
+  /** Position in the list; staggers the entrance animation. */
+  index?: number;
 }) {
   return (
     <li
@@ -65,12 +68,14 @@ function Row({
       onMouseLeave={onLeave}
       onFocus={onEnter}
       onBlur={onLeave}
+      style={index != null ? { animationDelay: `${index * 55}ms` } : undefined}
       className={cn(
+        index != null && "animate-row-in",
         "flex gap-3.5 px-5 transition-colors outline-none",
         compact ? "py-2.5" : "py-4",
         interactive &&
-          "cursor-default hover:bg-blue-50/60 focus-visible:bg-blue-50 focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-inset",
-        active && "bg-blue-50",
+          "cursor-default hover:bg-brand-50/60 focus-visible:bg-brand-50 focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-inset",
+        active && "bg-brand-50",
       )}
     >
       {icon}
@@ -98,14 +103,15 @@ export function ViolationList({
   onHover?: (ruleId: string | null) => void;
 }) {
   return (
-    <ul className="divide-y divide-blue-100">
-      {violations.map((v) => {
+    <ul className="divide-y divide-brand-100">
+      {violations.map((v, i) => {
         const s = STATUS[v.status];
         const Icon = s.icon;
         const hasBox = Boolean(v.box_2d) && v.status !== "na";
         return (
           <Row
             key={v.ruleId}
+            index={i}
             title={v.title}
             active={activeId === v.ruleId}
             interactive={hasBox}
@@ -174,7 +180,7 @@ export function RuleChecklist({
   running: boolean;
 }) {
   return (
-    <ul className="divide-y divide-blue-100">
+    <ul className="divide-y divide-brand-100">
       {ruleIds.map((id, i) => {
         const rule = getRule(id);
         return (
@@ -182,7 +188,7 @@ export function RuleChecklist({
             key={id}
             title={rule.title}
             icon={
-              <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-blue-50 text-blue-600">
+              <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600">
                 {running ? (
                   <LoaderCircle
                     className="size-4 animate-spin"
@@ -190,14 +196,14 @@ export function RuleChecklist({
                     aria-hidden
                   />
                 ) : (
-                  <span className="size-2 rounded-full bg-blue-300" />
+                  <span className="size-2 rounded-full bg-brand-300" />
                 )}
               </span>
             }
           >
             {running ? (
               <span
-                className="mt-1 h-3 w-3/4 rounded-full bg-[linear-gradient(90deg,var(--color-blue-50)_0%,var(--color-blue-100)_50%,var(--color-blue-50)_100%)] bg-[length:200%_100%] animate-shimmer"
+                className="mt-1 h-3 w-3/4 rounded-full bg-[linear-gradient(90deg,var(--color-brand-50)_0%,var(--color-brand-100)_50%,var(--color-brand-50)_100%)] bg-[length:200%_100%] animate-shimmer"
                 style={{ animationDelay: `${i * 120}ms` }}
               />
             ) : (

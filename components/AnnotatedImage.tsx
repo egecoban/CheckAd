@@ -13,14 +13,14 @@ const toneClass: Record<Annotation["tone"], string> = {
   fail: "border-fail-mark bg-fail-mark/15 shadow-[0_0_0_3px_rgb(224_56_75/0.25)]",
   warn: "border-warn-mark bg-warn-mark/15 shadow-[0_0_0_3px_rgb(229_165_10/0.25)]",
   pass: "border-pass-mark bg-pass-mark/10",
-  neutral: "border-blue-400 bg-blue-400/10",
+  neutral: "border-brand-400 bg-brand-400/10",
 };
 
 const labelClass: Record<Annotation["tone"], string> = {
   fail: "bg-fail text-white",
   warn: "bg-warn-mark text-ink",
   pass: "bg-pass text-white",
-  neutral: "bg-blue-600 text-white",
+  neutral: "bg-brand-600 text-white",
 };
 
 /**
@@ -49,7 +49,11 @@ export function AnnotatedImage({
   return (
     <div className={cn("relative inline-block", className)}>
       {/* eslint-disable-next-line @next/next/no-img-element -- local blob URL, next/image adds nothing */}
-      <img src={src} alt={alt} className={cn("block h-auto w-auto", imgClassName)} />
+      <img
+        src={src}
+        alt={alt}
+        className={cn("block h-auto w-auto", imgClassName)}
+      />
       {children}
       {annotations.map((a, i) => {
         const dimmed = activeId != null && activeId !== a.id;
@@ -60,7 +64,10 @@ export function AnnotatedImage({
           <div
             key={a.id}
             className="pointer-events-none absolute animate-box-in"
-            style={{ ...boxToPercentStyle(a.box_2d), animationDelay: `${120 + i * 90}ms` }}
+            style={{
+              ...boxToPercentStyle(a.box_2d),
+              animationDelay: `${120 + i * 90}ms`,
+            }}
           >
             <div
               className={cn(

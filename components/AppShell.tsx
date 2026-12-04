@@ -6,7 +6,12 @@ import { Clapperboard, House, Smartphone, type LucideIcon } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/utils";
 
-type NavItem = { href: string; label: string; icon: LucideIcon; soon?: boolean };
+type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  soon?: boolean;
+};
 
 const NAV: { title?: string; items: NavItem[] }[] = [
   { items: [{ href: "/", label: "Genel bakış", icon: House }] },
@@ -24,8 +29,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-blue-100 bg-card px-3 py-5">
-        <Link href="/" className="mb-7 rounded-lg px-2.5 py-1" aria-label="CheckAd ana sayfa">
+      <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-brand-100/80 bg-white/80 px-3 py-5 backdrop-blur-xl print:hidden">
+        <Link
+          href="/"
+          className="mb-7 rounded-lg px-2.5 py-1"
+          aria-label="CheckAd ana sayfa"
+        >
           <Logo />
         </Link>
 
@@ -33,7 +42,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {NAV.map((group, i) => (
             <div key={i} className="flex flex-col gap-0.5">
               {group.title && (
-                <p className="px-3 pb-1.5 text-[13px] font-semibold text-ink-soft">{group.title}</p>
+                <p className="px-3 pb-1.5 text-[13px] font-semibold text-ink-soft">
+                  {group.title}
+                </p>
               )}
               {group.items.map((item) => {
                 const active = pathname === item.href;
@@ -42,23 +53,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <>
                     <span
                       className={cn(
-                        "grid size-8 place-items-center rounded-full transition-colors",
-                        active ? "bg-blue-400 text-white" : "bg-blue-50 text-blue-700",
+                        "grid size-8 place-items-center rounded-[10px] transition-[background-color,box-shadow,scale] duration-300 ease-out-expo",
+                        active
+                          ? "bg-brand-600 text-white shadow-[0_6px_14px_-6px_rgb(102_52_220/0.7)]"
+                          : "bg-brand-50 text-brand-700 group-hover/nav:scale-105 group-hover/nav:bg-brand-100",
                       )}
                     >
-                      <Icon className="size-[17px]" strokeWidth={2.2} aria-hidden />
+                      <Icon
+                        className="size-[17px]"
+                        strokeWidth={2.2}
+                        aria-hidden
+                      />
                     </span>
                     <span className="flex-1">{item.label}</span>
                     {item.soon && (
-                      <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-ink-soft">
+                      <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-ink-soft">
                         Yakında
                       </span>
                     )}
                   </>
                 );
-                const base = "flex items-center gap-3 rounded-lg px-2 py-1.5 text-[15px] font-semibold";
+                const base =
+                  "group/nav flex items-center gap-3 rounded-xl px-2 py-1.5 text-[15px] font-semibold";
                 return item.soon ? (
-                  <span key={item.href} className={cn(base, "cursor-default text-ink-soft")} aria-disabled>
+                  <span
+                    key={item.href}
+                    className={cn(base, "cursor-default text-ink-soft")}
+                    aria-disabled
+                  >
                     {body}
                   </span>
                 ) : (
@@ -69,7 +91,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     className={cn(
                       base,
                       "transition-colors",
-                      active ? "bg-blue-50 text-blue-900" : "text-ink hover:bg-blue-50/70",
+                      active
+                        ? "bg-brand-50 text-brand-900"
+                        : "text-ink hover:bg-brand-50/70",
+                      "duration-200",
                     )}
                   >
                     {body}
@@ -80,7 +105,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
 
-        <div className="rounded-xl bg-blue-50 px-3 py-3 text-[13px] leading-snug text-ink-soft">
+        <div className="relative overflow-hidden rounded-2xl bg-brand-50 px-3.5 py-3.5 text-[13px] leading-snug text-ink-soft">
+          <span className="absolute inset-x-0 top-0 h-1 bg-meta" aria-hidden />
           <p className="font-semibold text-ink">Ticari Reklam Yönetmeliği</p>
           <p>m. 23/A · 1 Ağustos 2026 değişiklikleri</p>
         </div>

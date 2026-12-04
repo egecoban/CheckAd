@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Check,
   Download,
+  FileText,
   ListChecks,
   LoaderCircle,
   Plus,
@@ -12,7 +14,6 @@ import {
   Tag,
   X,
 } from "lucide-react";
-import type { Annotation } from "@/components/AnnotatedImage";
 import { PrecedentCard } from "@/components/PrecedentCard";
 import { StoryPreview } from "@/components/StoryPreview";
 import { RuleChecklist, ViolationList } from "@/components/ViolationList";
@@ -22,6 +23,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { precedentsFor } from "@/lib/precedents";
 import { getRule } from "@/lib/rules/config";
+import { reportId, type ReportCheck } from "@/lib/report";
+import { imageToDataUrl, saveReport } from "@/lib/report-store";
+import { groupAnnotations, verdict } from "@/lib/story-view";
 import { evaluateStory, STORY_RULE_IDS, summarize } from "@/lib/rules/engine";
 import demoFacts from "@/data/demo-facts.json";
 import { disclosureLabelText, fixCaption, labelAsFact } from "@/lib/fix";
@@ -33,7 +37,6 @@ import uiZones from "@/data/ui-zones.json";
 import type {
   AnalyzeMeta,
   AnalyzeResponse,
-  RuleStatus,
   StoryFacts,
   StoryText,
   Violation,
@@ -78,49 +81,6 @@ function recordedFacts(
 const CAPTION_VISIBLE = getRule("INF_006").params.captionVisibleChars as number;
 const STORY_ZONES = uiZones.instagram_story as Zone[];
 
-function boxLabel(ruleId: string, status: RuleStatus) {
-  const rule = getRule(ruleId);
-  return (status !== "na" && rule.boxLabels?.[status]) || rule.short;
-}
-
-const TONE = {
-  fail: "fail",
-  warn: "warn",
-  pass: "pass",
-  na: "neutral",
-} as const;
-
-/**
- * One box per text item: several rules often point at the same disclosure. The worst status sets
- * the color; the labels of all rules at that status are joined (max two).
- */
-function groupAnnotations(sorted: Violation[]): Annotation[] {
-  const groups = new Map<string, Violation[]>();
-  for (const v of sorted) {
-    if (!v.box_2d || v.status === "na") continue;
-    const key = boxKey(v.box_2d);
-    groups.set(key, [...(groups.get(key) ?? []), v]);
-  }
-  return [...groups].map(([key, items]) => {
-    const worst = items[0].status;
-    const labels = [
-      ...new Set(
-        items
-          .filter((v) => v.status === worst)
-          .map((v) => boxLabel(v.ruleId, v.status)),
-      ),
-    ];
-    return {
-      id: key,
-      box_2d: items[0].box_2d!,
-      label: (worst === "pass" ? labels.slice(0, 1) : labels.slice(0, 2)).join(
-        " · ",
-      ),
-      tone: TONE[worst],
-    };
-  });
-}
-
 const seconds = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
 
 export default function StoryPage() {
@@ -146,6 +106,9 @@ export default function StoryPage() {
   /** True while a new upload is being resized; blocks checks so old results never land on it. */
   const [preparing, setPreparing] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [reporting, setReporting] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const router = useRouter();
 
   // Blob URLs of the current and "before" images are released when leaving the page.
   const liveUrls = useRef<string[]>([]);
@@ -169,6 +132,7 @@ export default function StoryPage() {
     setDemo(false);
     setLabelFact(null);
     setActiveId(null);
+    setReportError(null);
   }
 
   async function loadFile(
@@ -341,6 +305,56 @@ export default function StoryPage() {
     }
   }
 
+  /** Freezes the current result (and the "before" one) into a report and opens /report. */
+  async function openReport(
+    after: Violation[],
+    beforeViolations: Violation[] | null,
+  ) {
+    if (!image) return;
+    setReporting(true);
+    setReportError(null);
+    try {
+      const check = async (
+        img: Prepared,
+        violations: Violation[],
+        text: string,
+        m: AnalyzeMeta | null,
+      ): Promise<ReportCheck> => ({
+        image: await imageToDataUrl(img.url),
+        violations,
+        caption: text,
+        reading: m
+          ? { kind: "live", model: m.model, ms: m.ms }
+          : { kind: "demo" },
+      });
+      const now = new Date();
+      const saved = saveReport({
+        version: 1,
+        id: reportId(now),
+        createdAt: now.toISOString(),
+        brandName: brandName.trim(),
+        handle: handle.trim(),
+        after: await check(image, after, caption, meta),
+        before:
+          before && beforeViolations
+            ? await check(
+                before.image,
+                beforeViolations,
+                before.caption,
+                before.meta,
+              )
+            : null,
+      });
+      if (!saved) throw new Error("storage");
+      // A new tab keeps this check on screen; if the browser blocks it, open the report here.
+      if (!window.open("/report", "_blank")) router.push("/report");
+    } catch {
+      setReportError("Rapor oluşturulamadı. Tekrar deneyin.");
+    } finally {
+      setReporting(false);
+    }
+  }
+
   // Rules run in the browser: editing brand, handle or caption re-evaluates instantly, no new Gemini call.
   const viewing = showBefore && before ? before : null;
   const shown = viewing ?? { image, facts, contrastByBox, meta, demo, caption };
@@ -397,13 +411,12 @@ export default function StoryPage() {
     <main className="flex flex-col">
       <header className="flex items-end justify-between gap-6 px-8 pt-8 pb-6">
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-[28px] leading-tight font-bold tracking-[-0.02em] text-ink">
+          <h1 className="text-[30px] leading-tight font-bold tracking-[-0.03em] text-ink">
             Story kontrolü
           </h1>
           <p className="max-w-[62ch] text-ink-soft">
-            Story görselini ekleyin ve reklam verenin bilgilerini girin.
-            Paylaşım, Ticari Reklam Yönetmeliği m. 23/A açısından kontrol
-            edilir.
+            Görseli ekleyin, reklam verenin adını yazın. Paylaşım Ticari Reklam
+            Yönetmeliği m. 23/A’ya göre birkaç saniyede kontrol edilir.
           </p>
         </div>
         {(image || facts) && (
@@ -424,7 +437,7 @@ export default function StoryPage() {
         {/* Brief */}
         <section
           aria-labelledby="brief-title"
-          className="flex flex-col gap-5 rounded-2xl bg-card p-6 shadow-card [grid-area:form]"
+          className="flex flex-col gap-5 rounded-3xl bg-card p-6 shadow-card ring-1 ring-brand-100/70 [grid-area:form]"
         >
           <h2 id="brief-title" className="text-[17px] font-bold text-ink">
             Paylaşım bilgileri
@@ -493,7 +506,7 @@ export default function StoryPage() {
             </p>
           </div>
 
-          <div className="flex flex-col gap-2.5 border-t border-blue-100 pt-5">
+          <div className="flex flex-col gap-2.5 border-t border-brand-100 pt-5">
             <Button
               size="lg"
               onClick={analyze}
@@ -565,7 +578,7 @@ export default function StoryPage() {
           aria-labelledby="results-title"
           className="flex min-w-0 flex-col gap-4 [grid-area:results]"
         >
-          <div className="overflow-hidden rounded-2xl bg-card shadow-card">
+          <div className="overflow-hidden rounded-3xl bg-card shadow-card ring-1 ring-brand-100/70">
             <ResultsHeader
               loading={loading || fixing}
               fixing={fixing}
@@ -589,9 +602,24 @@ export default function StoryPage() {
                   ? { url: image.url, name: "story-duzeltilmis.png" }
                   : undefined
               }
+              report={
+                summary && !viewing && !busy
+                  ? {
+                      busy: reporting,
+                      error: reportError,
+                      onOpen: () =>
+                        openReport(
+                          summary.sorted,
+                          beforeSummary?.sorted ?? null,
+                        ),
+                    }
+                  : undefined
+              }
             />
             {summary ? (
               <ViolationList
+                // A new reading (or switching before/after) replays the row entrance.
+                key={`${shown.image?.url}-${shown.facts === before?.facts}`}
                 violations={summary.sorted}
                 activeId={activeId}
                 onHover={setActiveId}
@@ -599,7 +627,7 @@ export default function StoryPage() {
             ) : (
               <RuleChecklist ruleIds={STORY_RULE_IDS} running={loading} />
             )}
-            <p className="border-t border-blue-100 bg-blue-50/50 px-5 py-3 text-[13px] text-ink-soft">
+            <p className="border-t border-brand-100 bg-brand-50/50 px-5 py-3 text-[13px] text-ink-soft">
               Yayın öncesi ön kontroldür, hukuki görüş değildir.
             </p>
           </div>
@@ -611,23 +639,6 @@ export default function StoryPage() {
       </div>
     </main>
   );
-}
-
-/** Verdict wording shared by the results header and the before/after switch. */
-function verdict(summary: ReturnType<typeof summarize>) {
-  const { count } = summary;
-  const tone = count.fail ? "fail" : count.warn ? "warn" : "pass";
-  const title = count.fail
-    ? "Yayına hazır değil"
-    : count.warn
-      ? "Yayından önce gözden geçirin"
-      : "Yayına hazır";
-  const short = count.fail
-    ? `${count.fail} ihlal`
-    : count.warn
-      ? `${count.warn} riskli`
-      : "Yayına hazır";
-  return { tone, title, short } as const;
 }
 
 function BeforeAfter({
@@ -645,12 +656,12 @@ function BeforeAfter({
 }) {
   const item = (active: boolean) =>
     cn(
-      "flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors disabled:cursor-default",
+      "flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold transition-[background-color,color,box-shadow] duration-300 disabled:cursor-default",
       active ? "bg-card text-ink shadow-card" : "text-ink-soft hover:text-ink",
     );
   return (
     <div
-      className="flex rounded-full bg-blue-100 p-1"
+      className="flex rounded-full bg-brand-100 p-1"
       role="group"
       aria-label="Düzeltme öncesi ve sonrası"
     >
@@ -691,6 +702,7 @@ function ResultsHeader({
   onRetry,
   fix,
   download,
+  report,
 }: {
   loading: boolean;
   fixing: boolean;
@@ -702,6 +714,7 @@ function ResultsHeader({
   onRetry?: () => void;
   fix?: { label: string; captionToo: boolean; onFix: () => void };
   download?: { url: string; name: string };
+  report?: { busy: boolean; error: string | null; onOpen: () => void };
 }) {
   if (loading) {
     return (
@@ -773,27 +786,56 @@ function ResultsHeader({
         )
       }
       actions={
-        fix ? (
+        fix || download || report ? (
           <div className="flex flex-col items-start gap-2 pt-1">
-            <Button onClick={fix.onFix}>
-              <Tag data-icon="inline-start" aria-hidden />
-              Etiketi ekle ve yeniden kontrol et
-            </Button>
-            <p className="text-[13px] text-ink-soft">
-              Görselin üstüne “{fix.label}” etiketi eklenir
-              {fix.captionToo && ", açıklamanın başına ibare yazılır"}; ardından
-              görsel yeniden okunur.
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              {fix ? (
+                <Button onClick={fix.onFix}>
+                  <Tag data-icon="inline-start" aria-hidden />
+                  Etiketi ekle ve yeniden kontrol et
+                </Button>
+              ) : download ? (
+                <a
+                  href={download.url}
+                  download={download.name}
+                  className={buttonVariants({ variant: "outline" })}
+                >
+                  <Download data-icon="inline-start" aria-hidden />
+                  Düzeltilmiş görseli indir
+                </a>
+              ) : null}
+              {report && (
+                <Button
+                  variant={fix ? "ghost" : "outline"}
+                  onClick={report.onOpen}
+                  disabled={report.busy}
+                >
+                  {report.busy ? (
+                    <LoaderCircle
+                      data-icon="inline-start"
+                      className="animate-spin"
+                      aria-hidden
+                    />
+                  ) : (
+                    <FileText data-icon="inline-start" aria-hidden />
+                  )}
+                  Uyum raporu
+                </Button>
+              )}
+            </div>
+            {fix && (
+              <p className="text-[13px] text-ink-soft">
+                Görselin üstüne “{fix.label}” etiketi eklenir
+                {fix.captionToo && ", açıklamanın başına ibare yazılır"};
+                ardından görsel yeniden okunur.
+              </p>
+            )}
+            {report?.error && (
+              <p role="alert" className="text-[13px] font-semibold text-fail">
+                {report.error}
+              </p>
+            )}
           </div>
-        ) : download ? (
-          <a
-            href={download.url}
-            download={download.name}
-            className={cn(buttonVariants({ variant: "outline" }), "mt-1")}
-          >
-            <Download data-icon="inline-start" aria-hidden />
-            Düzeltilmiş görseli indir
-          </a>
         ) : undefined
       }
     >
@@ -802,7 +844,7 @@ function ResultsHeader({
         <> · görsel {seconds.format(meta.ms / 1000)} sn&apos;de okundu</>
       )}
       {demo && (
-        <span className="ml-2 inline-flex rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-900">
+        <span className="ml-2 inline-flex rounded-full bg-brand-100 px-2 py-0.5 text-xs font-bold text-brand-900">
           Demo modu · kayıtlı sonuç
         </span>
       )}
@@ -811,7 +853,7 @@ function ResultsHeader({
 }
 
 const headerTone = {
-  neutral: { wrap: "", dot: "bg-blue-100 text-blue-700" },
+  neutral: { wrap: "", dot: "bg-brand-100 text-brand-700" },
   fail: { wrap: "bg-fail-surface", dot: "bg-fail-mark text-white" },
   warn: { wrap: "bg-warn-surface", dot: "bg-warn-mark text-ink" },
   pass: { wrap: "bg-pass-surface", dot: "bg-pass-mark text-white" },
@@ -834,14 +876,15 @@ function Header({
   return (
     <div
       className={cn(
-        "flex items-start gap-3.5 border-b border-blue-100 px-5 py-5",
+        "flex items-start gap-3.5 border-b border-brand-100 px-5 py-5 transition-colors duration-500",
         t.wrap,
       )}
     >
       {icon && (
         <span
+          key={title}
           className={cn(
-            "grid size-10 shrink-0 place-items-center rounded-full [&_svg]:size-5",
+            "grid size-10 shrink-0 animate-pop place-items-center rounded-full [&_svg]:size-5",
             t.dot,
           )}
           aria-hidden
