@@ -1,0 +1,15 @@
+[
+  {
+    "id": "RK374_INFLUENCER",
+    "ruleIds": ["INF_001", "INF_002", "INF_003", "VID_001"],
+    "meeting": "374",
+    "date": "2026-10-08",
+    "summary": "Reklam Kurulu 32 sosyal medya hesabındaki paylaşımları örtülü reklam saydı. Örnekler: hiç ibare ve marka adı olmayan paylaşımlar; \"#işbirliği\" ve \"reklam\" olup reklam verenin adı olmayan paylaşımlar; yalnızca \"işbirliği\" yazan paylaşımlar; \"#reklam\" olup marka adı olmayan paylaşımlar.",
+    "sanction": "Durdurma",
+    "verified": "Bakanlık duyurusu + Hukuki Haber",
+    "sources": [
+      "https://ticaret.gov.tr/haberler/ticaret-bakanligi-aldatici-reklamlara-karsi-denetimlerini-kararlilikla-surduruyor",
+      "https://www.hukukihaber.net/influencer-reklamlarinda-yeni-donem-reklam-ibaresi-tek-basina-yeterli-mi"
+    ]
+  }
+]

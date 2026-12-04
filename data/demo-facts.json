@@ -1,0 +1,123 @@
+{
+  "_note": "Örnek story'ler için Gemini'nin gerçek çıktısı (node scripts/record-demo-facts.mjs ile kaydedildi). Yalnızca demo modunda kullanılır.",
+  "story-test.png": {
+    "texts": [
+      {
+        "content": "Yeni serum favorim",
+        "box_2d": [
+          188,
+          176,
+          220,
+          824
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "2 haftadır kullanıyorum, bayıldım!",
+        "box_2d": [
+          241,
+          171,
+          266,
+          828
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "#işbirliği",
+        "box_2d": [
+          892,
+          863,
+          907,
+          962
+        ],
+        "kind": "hashtag"
+      }
+    ],
+    "brands_visible": []
+  },
+  "story-test-fixed.png": {
+    "texts": [
+      {
+        "content": "Reklam · Lumi Cosmetics",
+        "box_2d": [
+          133,
+          75,
+          155,
+          613
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Yeni serum favorim",
+        "box_2d": [
+          188,
+          175,
+          221,
+          824
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "2 haftadır kullanıyorum, bayıldım!",
+        "box_2d": [
+          241,
+          172,
+          266,
+          828
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "#işbirliği",
+        "box_2d": [
+          892,
+          863,
+          907,
+          961
+        ],
+        "kind": "hashtag"
+      }
+    ],
+    "brands_visible": [
+      "Lumi Cosmetics"
+    ]
+  },
+  "story-test-reklam.png": {
+    "texts": [
+      {
+        "content": "Yeni serum favorim",
+        "box_2d": [
+          188,
+          176,
+          220,
+          824
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "2 haftadır kullanıyorum, bayıldım!",
+        "box_2d": [
+          241,
+          171,
+          266,
+          828
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "#reklam",
+        "box_2d": [
+          892,
+          880,
+          907,
+          962
+        ],
+        "kind": "hashtag"
+      }
+    ],
+    "brands_visible": []
+  },
+  "_derived": {
+    "story-test-reklam.png": "Kota dolduğu için story-test.png kaydından türetildi (aynı görsel, etiket '#reklam'). Kota yenilenince: node scripts/record-demo-facts.mjs http://localhost:3000 story-test-reklam.png"
+  }
+}

@@ -1,0 +1,576 @@
+import { boxKey, heightRatio, worstOverlap, type Zone } from "../pixel";
+import { foldTr, normalizeHandle, tokenize, type Token } from "../turkish";
+import type { Box2D, RuleStatus, StoryFacts, StoryText } from "../types";
+
+/**
+ * Influencer rules (spec §7). Pure functions: facts + user input in, outcome out.
+ * They return message KEYS and params; the Turkish text lives in data/rules.json.
+ */
+
+export type StoryContext = {
+  facts: StoryFacts;
+  /** Advertiser name as typed by the user, e.g. "Lumi Cosmetics". */
+  brandName: string;
+  /** Advertiser's Instagram handle, with or without "@". */
+  handle: string;
+  /** Optional post caption. Empty string when not given. */
+  caption: string;
+  /**
+   * Text/background contrast measured in the browser for each image text box (key: boxKey).
+   * Undefined until the measurement has run.
+   */
+  contrastByBox?: Record<string, number>;
+};
+
+export type MessagePart = {
+  key: string;
+  params?: Record<string, string | number>;
+};
+
+export type RuleOutcome = {
+  ruleId: string;
+  status: RuleStatus;
+  parts: MessagePart[];
+  box_2d?: Box2D;
+  measured?: Record<string, number | string>;
+};
+
+/** What counts as a disclosure word (data/rules.json → INF_001.params). */
+export type DisclosureConfig = {
+  /** Word stems: "reklam" also matches "Reklamdır", "#reklam". */
+  disclosureWords: string[];
+  /** Stems that look like a disclosure but are not: "reklamsız", "reklamcı". */
+  excludedPrefixes: string[];
+  /** A disclosure followed by one of these is negated: "Reklam değil". */
+  negations: string[];
+};
+
+type PlacedToken = Token & { text?: StoryText };
+
+/**
+ * Sorts image texts into reading order. Boxes whose vertical ranges overlap by at least half of the
+ * shorter box form one row (so a taller "@HANDLE" sticker stays on the same line as "Reklam");
+ * rows go top to bottom, items in a row left to right. Deterministic for any input order.
+ */
+export function readingOrder(texts: StoryText[]): StoryText[] {
+  const byCenter = [...texts].sort(
+    (a, b) =>
+      a.box_2d[0] + a.box_2d[2] - (b.box_2d[0] + b.box_2d[2]) ||
+      a.box_2d[1] - b.box_2d[1],
+  );
+  const rows: { top: number; bottom: number; items: StoryText[] }[] = [];
+  for (const t of byCenter) {
+    const [ymin, , ymax] = t.box_2d;
+    const row = rows.at(-1);
+    if (row) {
+      const overlap = Math.min(row.bottom, ymax) - Math.max(row.top, ymin);
+      const shorter = Math.min(row.bottom - row.top, ymax - ymin);
+      if (shorter > 0 && overlap >= shorter / 2) {
+        row.items.push(t);
+        row.top = Math.min(row.top, ymin);
+        row.bottom = Math.max(row.bottom, ymax);
+        continue;
+      }
+    }
+    rows.push({ top: ymin, bottom: ymax, items: [t] });
+  }
+  return rows.flatMap((r) => r.items.sort((a, b) => a.box_2d[1] - b.box_2d[1]));
+}
+
+function imageTokens(facts: StoryFacts): PlacedToken[] {
+  return readingOrder(facts.texts).flatMap((text) =>
+    tokenize(text.content).map((t) => ({ ...t, text })),
+  );
+}
+
+function matcher(cfg: DisclosureConfig) {
+  const words = cfg.disclosureWords.map(foldTr);
+  const excluded = cfg.excludedPrefixes.map(foldTr);
+  const negations = new Set(cfg.negations.map(foldTr));
+  /** The token is a disclosure word (ignoring negation). Mentions like "@reklam" never count. */
+  const isWord = (t: Token) =>
+    t.prefix !== "@" &&
+    words.some((w) => t.word.startsWith(w)) &&
+    !excluded.some((e) => t.word.startsWith(e));
+  /** Index of the first non-negated disclosure, or -1. */
+  const firstIndex = (tokens: Token[]) =>
+    tokens.findIndex(
+      (t, i) => isWord(t) && !negations.has(tokens[i + 1]?.word ?? ""),
+    );
+  return { isWord, firstIndex };
+}
+
+/** Image text items that contain a (non-negated) disclosure word, in reading order, without duplicates. */
+export function imageDisclosureTexts(
+  facts: StoryFacts,
+  cfg: DisclosureConfig,
+): StoryText[] {
+  const { isWord } = matcher(cfg);
+  const negations = new Set(cfg.negations.map(foldTr));
+  const tokens = imageTokens(facts);
+  const found: StoryText[] = [];
+  tokens.forEach((t, i) => {
+    if (
+      t.text &&
+      isWord(t) &&
+      !negations.has(tokens[i + 1]?.word ?? "") &&
+      !found.includes(t.text)
+    ) {
+      found.push(t.text);
+    }
+  });
+  return found;
+}
+
+/** Text of the image in reading order, one string, so phrases split across items still match. */
+function imageString(facts: StoryFacts): {
+  value: string;
+  spans: { start: number; end: number; text: StoryText }[];
+} {
+  let value = "";
+  const spans: { start: number; end: number; text: StoryText }[] = [];
+  for (const text of readingOrder(facts.texts)) {
+    if (value) value += " ";
+    const start = value.length;
+    value += text.content.normalize("NFC");
+    spans.push({ start, end: value.length, text });
+  }
+  return { value, spans };
+}
+
+function boxAt(
+  spans: { start: number; end: number; text: StoryText }[],
+  index: number,
+): Box2D | undefined {
+  return spans.find((s) => index >= s.start && index < s.end)?.text.box_2d;
+}
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// ---------------------------------------------------------------------------
+
+/** INF_001: "Reklam" or "Tanıtım" must appear in the image, and in the caption if one is given. */
+export function inf001(
+  ctx: StoryContext,
+  params: DisclosureConfig & { insufficientTags: string[] },
+): RuleOutcome {
+  const { firstIndex } = matcher(params);
+  const weakTags = new Set(params.insufficientTags.map(foldTr));
+
+  const imgTokens = imageTokens(ctx.facts);
+  const imgFound = imgTokens[firstIndex(imgTokens)] as PlacedToken | undefined;
+  const caption = ctx.caption.trim();
+  const capTokens = caption ? tokenize(caption) : [];
+  const capFound = capTokens[firstIndex(capTokens)] as Token | undefined;
+
+  const weak = [...imgTokens, ...capTokens].filter(
+    (t) => t.prefix === "#" && weakTags.has(foldTr(t.raw)),
+  );
+
+  const parts: MessagePart[] = [];
+  if (!imgFound) parts.push({ key: "fail_image" });
+  if (caption && !capFound) parts.push({ key: "fail_caption" });
+
+  if (parts.length === 0) {
+    return {
+      ruleId: "INF_001",
+      status: "pass",
+      parts: [{ key: "pass", params: { found: (imgFound ?? capFound)!.raw } }],
+      box_2d: imgFound?.text?.box_2d,
+    };
+  }
+
+  if (weak.length > 0) {
+    const tags = [...new Set(weak.map((t) => t.raw))]
+      .map((t) => `"${t}"`)
+      .join(", ");
+    parts.push({ key: "insufficient", params: { tags } });
+  }
+  const weakInImage = weak.find(
+    (t): t is PlacedToken & { text: StoryText } => "text" in t && !!t.text,
+  );
+  return {
+    ruleId: "INF_001",
+    status: "fail",
+    parts,
+    box_2d: imgFound?.text?.box_2d ?? weakInImage?.text.box_2d,
+    measured: weak.length
+      ? { insufficientTags: weak.map((t) => t.raw).join(" ") }
+      : undefined,
+  };
+}
+
+/** INF_002: advertiser name, or "@handle tarafından sağlandı" / "@handle ... teşekkürler"; bare @handle = warn. */
+export function inf002(
+  ctx: StoryContext,
+  params: { handlePhrases: string[] },
+): RuleOutcome {
+  const brand = ctx.brandName.trim();
+  const handle = normalizeHandle(ctx.handle);
+  const phrases = params.handlePhrases.map(foldTr);
+  const img = imageString(ctx.facts);
+  const captionNfc = ctx.caption.normalize("NFC");
+  const sources = [
+    { original: img.value, value: foldTr(img.value), spans: img.spans },
+    {
+      original: captionNfc,
+      value: foldTr(captionNfc),
+      spans: [] as typeof img.spans,
+    },
+  ];
+  const display = { brand: brand || "—", handle: handle || "marka" };
+
+  // 1) Advertiser name as whole words ("Lumi Cosmetics", "LUMI COSMETICS'ten"), not inside "@lumicosmetics".
+  if (brand) {
+    const words = foldTr(brand).split(/\s+/).map(escapeRe).join("\\s+");
+    const re = new RegExp(
+      `(?<![\\p{L}\\p{N}_@#.])${words}(?![\\p{L}\\p{N}_])`,
+      "u",
+    );
+    for (const src of sources) {
+      const m = re.exec(src.value);
+      if (m) {
+        return {
+          ruleId: "INF_002",
+          status: "pass",
+          parts: [{ key: "pass_brand", params: display }],
+          box_2d: boxAt(src.spans, m.index),
+        };
+      }
+    }
+  }
+
+  if (handle) {
+    // The handle must end here; a following "." only counts as part of it when more name follows ("@lumi.tr").
+    const handleRe = new RegExp(
+      `@${escapeRe(handle)}(?![\\p{L}\\p{N}_]|\\.[\\p{L}\\p{N}_])`,
+      "gu",
+    );
+    let bareBox: Box2D | undefined;
+    let bareFound = false;
+    for (const src of sources) {
+      for (const m of src.value.matchAll(handleRe)) {
+        // 2) A regulation phrase right after the handle (Gemini may split it into separate items).
+        const after = src.value.slice(m.index, m.index + m[0].length + 60);
+        if (phrases.some((p) => after.includes(p))) {
+          const original = src.original.slice(
+            m.index,
+            m.index + m[0].length + 60,
+          );
+          return {
+            ruleId: "INF_002",
+            status: "pass",
+            parts: [
+              {
+                key: "pass_phrase",
+                params: { text: trimPhrase(original, phrases) },
+              },
+            ],
+            box_2d: boxAt(src.spans, m.index),
+          };
+        }
+        bareFound = true;
+        bareBox ??= boxAt(src.spans, m.index);
+      }
+    }
+    // 3) Only the bare handle.
+    if (bareFound) {
+      return {
+        ruleId: "INF_002",
+        status: "warn",
+        parts: [{ key: "warn_handle", params: display }],
+        box_2d: bareBox,
+      };
+    }
+  }
+
+  return {
+    ruleId: "INF_002",
+    status: "fail",
+    parts: [{ key: "fail", params: display }],
+  };
+}
+
+/** Cuts the matched snippet right after the word that completes the regulation phrase, for display. */
+function trimPhrase(snippet: string, phrases: string[]): string {
+  const lower = foldTr(snippet);
+  let end = snippet.length;
+  for (const p of phrases) {
+    const i = lower.indexOf(p);
+    if (i >= 0) {
+      const wordEnd = lower.slice(i + p.length).search(/[^\p{L}]/u);
+      end = Math.min(
+        end,
+        i + p.length + (wordEnd === -1 ? lower.length - i - p.length : wordEnd),
+      );
+    }
+  }
+  return snippet.slice(0, end).trim();
+}
+
+/** INF_003: the disclosure must come before other hashtags/mentions. Caption → fail, image → warn. */
+export function inf003(
+  ctx: StoryContext,
+  params: DisclosureConfig,
+): RuleOutcome {
+  const { isWord, firstIndex } = matcher(params);
+  const check = (tokens: PlacedToken[]) => {
+    const disclosureIdx = firstIndex(tokens);
+    if (disclosureIdx === -1) return { found: false as const };
+    const tagIdx = tokens.findIndex((t) => t.prefix !== "" && !isWord(t));
+    const before = tagIdx !== -1 && tagIdx < disclosureIdx;
+    return {
+      found: true as const,
+      before,
+      disclosure: tokens[disclosureIdx],
+      firstTag: tokens[tagIdx],
+    };
+  };
+
+  const cap = ctx.caption.trim()
+    ? check(tokenize(ctx.caption))
+    : { found: false as const };
+  const img = check(imageTokens(ctx.facts));
+
+  if (!cap.found && !img.found)
+    return { ruleId: "INF_003", status: "na", parts: [{ key: "na" }] };
+
+  if (cap.found && cap.before) {
+    return {
+      ruleId: "INF_003",
+      status: "fail",
+      parts: [
+        {
+          key: "fail_caption",
+          params: {
+            disclosure: cap.disclosure.raw,
+            firstTag: cap.firstTag.raw,
+          },
+        },
+      ],
+    };
+  }
+  if (img.found && img.before) {
+    return {
+      ruleId: "INF_003",
+      status: "warn",
+      parts: [{ key: "warn_image", params: { firstTag: img.firstTag.raw } }],
+      box_2d: img.firstTag.text?.box_2d,
+    };
+  }
+  return {
+    ruleId: "INF_003",
+    status: "pass",
+    parts: [{ key: "pass" }],
+    box_2d: img.found ? img.disclosure.text?.box_2d : undefined,
+  };
+}
+
+/** User-visible characters: an emoji with modifiers (❤️, 👍🏽) counts as one, as on Instagram. */
+function visibleLength(s: string): number {
+  return [...new Intl.Segmenter("tr", { granularity: "grapheme" }).segment(s)]
+    .length;
+}
+
+/**
+ * INF_006: in the caption the disclosure must be visible before "...devamı": it must end within the
+ * first `captionVisibleChars` characters AND sit on one of the first `captionVisibleLines` lines
+ * (catches the ".\n.\n.\n#reklam" trick that pushes tags below the fold).
+ */
+export function inf006(
+  ctx: StoryContext,
+  params: DisclosureConfig & {
+    captionVisibleChars: number;
+    captionVisibleLines: number;
+  },
+): RuleOutcome {
+  const caption = ctx.caption.trim();
+  if (!caption)
+    return {
+      ruleId: "INF_006",
+      status: "na",
+      parts: [{ key: "na_nocaption" }],
+    };
+
+  const source = caption.normalize("NFC");
+  const tokens = tokenize(source);
+  const token = tokens[matcher(params).firstIndex(tokens)];
+  if (!token)
+    return {
+      ruleId: "INF_006",
+      status: "na",
+      parts: [{ key: "na_nodisclosure" }],
+    };
+
+  const before = source.slice(0, token.end);
+  const position = visibleLength(before);
+  const line = before.split("\n").length;
+  const limit = params.captionVisibleChars;
+  const lines = params.captionVisibleLines;
+  const measured = { position, line, limit, lines };
+
+  if (line > lines) {
+    return {
+      ruleId: "INF_006",
+      status: "fail",
+      parts: [{ key: "fail_lines", params: { line, lines } }],
+      measured,
+    };
+  }
+  if (position > limit) {
+    return {
+      ruleId: "INF_006",
+      status: "fail",
+      parts: [{ key: "fail", params: { position, limit } }],
+      measured,
+    };
+  }
+  return {
+    ruleId: "INF_006",
+    status: "pass",
+    parts: [{ key: "pass", params: { limit } }],
+    measured,
+  };
+}
+
+const decimal = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
+
+/**
+ * INF_004: the disclosure in the image must stand out from its background (contrast) and be
+ * readably large (box height vs image height). With several disclosures, the best one counts.
+ */
+export function inf004(
+  ctx: StoryContext,
+  params: DisclosureConfig & { minContrast: number; minHeightRatio: number },
+): RuleOutcome {
+  const candidates = imageDisclosureTexts(ctx.facts, params);
+  if (candidates.length === 0)
+    return {
+      ruleId: "INF_004",
+      status: "na",
+      parts: [{ key: "na_nodisclosure" }],
+    };
+  if (!ctx.contrastByBox) {
+    return {
+      ruleId: "INF_004",
+      status: "na",
+      parts: [{ key: "na_measuring" }],
+      box_2d: candidates[0].box_2d,
+    };
+  }
+
+  const judged = candidates.map((text) => {
+    const contrast = ctx.contrastByBox![boxKey(text.box_2d)];
+    const height = heightRatio(text.box_2d);
+    // An unmeasurable box (e.g. outside the image) is judged on size only.
+    const contrastOk = contrast === undefined || contrast >= params.minContrast;
+    const sizeOk = height >= params.minHeightRatio;
+    return {
+      text,
+      contrast,
+      height,
+      contrastOk,
+      sizeOk,
+      score: Number(contrastOk) + Number(sizeOk),
+    };
+  });
+  const best = judged.reduce((a, b) => (b.score > a.score ? b : a));
+
+  const fmt = {
+    // Rounded down, so a failing 4.46 is never shown as the 4.5 limit.
+    contrast:
+      best.contrast === undefined
+        ? "?"
+        : decimal.format(Math.floor(best.contrast * 10) / 10),
+    height: decimal.format(best.height * 100),
+    minContrast: decimal.format(params.minContrast),
+    minHeight: decimal.format(params.minHeightRatio * 100),
+  };
+  const measured: Record<string, number> = {
+    heightPct: Math.round(best.height * 1000) / 10,
+  };
+  if (best.contrast !== undefined)
+    measured.contrast = Math.round(best.contrast * 100) / 100;
+
+  const parts: MessagePart[] = [];
+  if (!best.contrastOk) parts.push({ key: "fail_contrast", params: fmt });
+  if (!best.sizeOk) parts.push({ key: "fail_size", params: fmt });
+  if (parts.length)
+    return {
+      ruleId: "INF_004",
+      status: "fail",
+      parts,
+      box_2d: best.text.box_2d,
+      measured,
+    };
+  // Size is fine but contrast could not be measured: never report that as a clean pass.
+  if (best.contrast === undefined) {
+    return {
+      ruleId: "INF_004",
+      status: "warn",
+      parts: [{ key: "warn_unmeasured", params: fmt }],
+      box_2d: best.text.box_2d,
+      measured,
+    };
+  }
+  return {
+    ruleId: "INF_004",
+    status: "pass",
+    parts: [{ key: "pass", params: fmt }],
+    box_2d: best.text.box_2d,
+    measured,
+  };
+}
+
+/**
+ * INF_005: the disclosure must not sit under the platform's own UI (profile row, reply bar).
+ * Fails when more than `maxOverlapRatio` of its box lies in a UI zone. With several disclosures,
+ * the least covered one counts.
+ */
+export function inf005(
+  ctx: StoryContext,
+  params: DisclosureConfig & { maxOverlapRatio: number; zones: Zone[] },
+): RuleOutcome {
+  const candidates = imageDisclosureTexts(ctx.facts, params);
+  if (candidates.length === 0)
+    return {
+      ruleId: "INF_005",
+      status: "na",
+      parts: [{ key: "na_nodisclosure" }],
+    };
+
+  const judged = candidates.map((text) => ({
+    text,
+    worst: worstOverlap(text.box_2d, params.zones),
+  }));
+  const best = judged.reduce((a, b) =>
+    (b.worst?.ratio ?? 0) < (a.worst?.ratio ?? 0) ? b : a,
+  );
+  const ratio = best.worst?.ratio ?? 0;
+  const measured = { overlapPct: Math.round(ratio * 100) };
+
+  if (best.worst && ratio > params.maxOverlapRatio + 1e-9) {
+    return {
+      ruleId: "INF_005",
+      status: "fail",
+      parts: [
+        {
+          key: "fail",
+          params: {
+            overlap: Math.round(ratio * 100),
+            zone: best.worst.zone.name,
+          },
+        },
+      ],
+      box_2d: best.text.box_2d,
+      measured: { ...measured, zone: best.worst.zone.name },
+    };
+  }
+  return {
+    ruleId: "INF_005",
+    status: "pass",
+    parts: [{ key: "pass" }],
+    box_2d: best.text.box_2d,
+    measured,
+  };
+}

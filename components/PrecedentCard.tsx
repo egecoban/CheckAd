@@ -1,0 +1,47 @@
+import { ArrowUpRight, Gavel } from "lucide-react";
+import type { Precedent } from "@/lib/precedents";
+
+const dateFmt = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+
+function sourceName(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "Kaynak";
+  }
+}
+
+/** A real Reklam Kurulu decision that matches the failing rules. */
+export function PrecedentCard({ precedent }: { precedent: Precedent }) {
+  return (
+    <article className="rounded-2xl bg-card p-5 shadow-card">
+      <div className="flex items-start gap-3.5">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-100 text-blue-700">
+          <Gavel className="size-5" strokeWidth={2.2} aria-hidden />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h3 className="text-[15px] font-bold text-ink">Reklam Kurulu, {precedent.meeting}. toplantı</h3>
+          <p className="text-[13px] text-ink-soft">Emsal karar · {dateFmt.format(new Date(precedent.date))}</p>
+        </div>
+        <span className="shrink-0 rounded-full bg-fail-surface px-2.5 py-1 text-xs font-bold text-fail">
+          {precedent.sanction}
+        </span>
+      </div>
+      <p className="mt-3.5 leading-relaxed text-ink">{precedent.summary}</p>
+      <div className="mt-3.5 flex flex-wrap gap-2">
+        {precedent.sources.map((src) => (
+          <a
+            key={src}
+            href={src}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1.5 text-[13px] font-semibold text-blue-700 transition-colors hover:bg-blue-100"
+          >
+            {sourceName(src)}
+            <ArrowUpRight className="size-3.5" aria-hidden />
+          </a>
+        ))}
+      </div>
+    </article>
+  );
+}

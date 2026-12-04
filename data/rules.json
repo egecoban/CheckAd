@@ -1,0 +1,218 @@
+{
+  "_note": "Kural metinleri, madde numaraları ve eşikler. Kod buradan okur. interpretation=true olan eşikler yönetmelikte sayısal değildir; CheckAd yorumudur ve ayarlanabilir. Dayanaklar: docs/MEVZUAT.md.",
+  "rules": [
+    {
+      "id": "INF_001",
+      "package": "influencer",
+      "title": "\"Reklam\" veya \"Tanıtım\" ibaresi",
+      "short": "Reklam ibaresi",
+      "summary": "Paylaşımda “Reklam” ya da “Tanıtım” kelimesi açıkça yazmalı. #işbirliği, #ad, #sponsored bunun yerine geçmez.",
+      "boxLabels": {
+        "fail": "İbare sayılmaz",
+        "pass": "Reklam ibaresi"
+      },
+      "article": "Yön. m. 23/A-3",
+      "interpretation": false,
+      "precedentIds": [
+        "RK374_INFLUENCER"
+      ],
+      "params": {
+        "disclosureWords": [
+          "reklam",
+          "tanıtım"
+        ],
+        "excludedPrefixes": [
+          "reklamsız",
+          "reklamcı",
+          "reklamveren",
+          "tanıtımsız"
+        ],
+        "negations": [
+          "değil"
+        ],
+        "insufficientTags": [
+          "#işbirliği",
+          "#işbirligi",
+          "#isbirligi",
+          "#iş_birliği",
+          "#ad",
+          "#ads",
+          "#sponsored",
+          "#sponsor",
+          "#sp",
+          "#collab",
+          "#partner",
+          "#gifted",
+          "#hediye"
+        ]
+      },
+      "messages": {
+        "pass": "\"{found}\" ibaresi var.",
+        "fail_image": "Görselde \"Reklam\" veya \"Tanıtım\" ibaresi yok.",
+        "fail_caption": "Açıklamada (caption) \"Reklam\" veya \"Tanıtım\" ibaresi yok.",
+        "insufficient": "{tags} bu ibarenin yerine geçmez; yönetmelik yalnızca \"Reklam\" veya \"Tanıtım\" kelimesini kabul ediyor."
+      }
+    },
+    {
+      "id": "INF_002",
+      "package": "influencer",
+      "title": "Reklam verenin adı",
+      "short": "Reklam veren",
+      "summary": "Reklam verenin adı ya da “@marka tarafından sağlandı.” gibi yönetmelikteki kalıplardan biri yer almalı.",
+      "boxLabels": {
+        "warn": "Yalnızca @hesap",
+        "pass": "Reklam veren"
+      },
+      "article": "Yön. m. 23/A-3",
+      "interpretation": false,
+      "precedentIds": [
+        "RK374_INFLUENCER"
+      ],
+      "params": {
+        "handlePhrases": [
+          "tarafından sağlan",
+          "teşekkür"
+        ]
+      },
+      "messages": {
+        "pass_brand": "Reklam verenin adı (\"{brand}\") geçiyor.",
+        "pass_phrase": "\"{text}\" ifadesi yönetmelikteki kalıplardan birine uyuyor.",
+        "warn_handle": "Yalnızca \"@{handle}\" etiketi var. Yönetmelik reklam verenin adını ya da \"@{handle} tarafından sağlandı.\" gibi bir ifadeyi istiyor.",
+        "fail": "Reklam verenin adı (\"{brand}\") ya da \"@{handle} tarafından sağlandı.\" gibi bir ifade yok."
+      }
+    },
+    {
+      "id": "INF_003",
+      "package": "influencer",
+      "title": "İbare diğer etiketlerden önce",
+      "short": "Etiket sırası",
+      "summary": "İbare, paylaşımdaki diğer etiketlerden önce gelmeli.",
+      "boxLabels": {
+        "warn": "İbareden önce okunuyor"
+      },
+      "article": "Yön. m. 23/A-4(c)",
+      "interpretation": false,
+      "precedentIds": [
+        "RK374_INFLUENCER"
+      ],
+      "params": {},
+      "messages": {
+        "pass": "İbare diğer etiketlerden önce geliyor.",
+        "fail_caption": "Açıklamada \"{disclosure}\" ibaresi \"{firstTag}\" etiketinden sonra geliyor; diğer etiketlerden önce olmalı.",
+        "warn_image": "Görselde \"{firstTag}\" etiketi ibareden önce okunuyor. İbareyi diğer etiketlerin önüne ya da üstüne alın.",
+        "na": "“Reklam” ibaresi bulunmadığı için değerlendirilmedi."
+      }
+    },
+    {
+      "id": "INF_004",
+      "package": "influencer",
+      "title": "Arka fondan ayırt edilebilir, okunabilir büyüklükte",
+      "short": "Okunabilirlik",
+      "summary": "İbare arka plandan ayırt edilebilir ve okunabilir büyüklükte olmalı.",
+      "article": "Yön. m. 23/A-4(a)",
+      "interpretation": true,
+      "precedentIds": [],
+      "params": {
+        "minContrast": 4.5,
+        "minHeightRatio": 0.015
+      },
+      "messages": {
+        "pass": "İbare okunabilir: kontrast {contrast}:1, yazı yüksekliği görsel yüksekliğinin %{height} oranında.",
+        "warn_unmeasured": "Kontrast ölçülemedi; ibarenin arka fondan ayrıştığını gözle kontrol edin. Yazı yüksekliği görsel yüksekliğinin %{height} oranında.",
+        "fail_contrast": "İbare arka fondan yeterince ayrışmıyor: kontrast {contrast}:1, en az {minContrast}:1 olmalı.",
+        "fail_size": "İbare çok küçük: yazı yüksekliği görsel yüksekliğinin %{height} oranında, en az %{minHeight} olmalı.",
+        "na_measuring": "Kontrast ölçülüyor…",
+        "na_nodisclosure": "Görselde “Reklam” ibaresi olmadığı için değerlendirilmedi."
+      },
+      "boxLabels": {
+        "fail": "Okunaksız",
+        "warn": "Kontrast ölçülemedi",
+        "pass": "Okunabilir"
+      }
+    },
+    {
+      "id": "INF_005",
+      "package": "influencer",
+      "title": "Platform arayüzüyle çakışmama",
+      "short": "Arayüz çakışması",
+      "summary": "İbare, platformun kendi arayüz öğelerinin altında kalmamalı.",
+      "article": "Yön. m. 23/A-4(ç)",
+      "interpretation": true,
+      "precedentIds": [],
+      "params": {
+        "maxOverlapRatio": 0.2,
+        "uiZones": "instagram_story"
+      },
+      "messages": {
+        "pass": "İbare Instagram arayüzünün altında kalmıyor.",
+        "fail": "İbarenin %{overlap} oranındaki kısmı “{zone}” bölgesinde; Instagram bu bölgeyi kendi arayüzüyle kaplıyor.",
+        "na_nodisclosure": "Görselde “Reklam” ibaresi olmadığı için değerlendirilmedi."
+      },
+      "boxLabels": {
+        "fail": "Arayüz altında"
+      }
+    },
+    {
+      "id": "INF_006",
+      "package": "influencer",
+      "title": "Açıklamada ilk bakışta görünür",
+      "short": "Caption görünürlüğü",
+      "summary": "Açıklamadaki ibare, “...devamı”na basmadan görülebilmeli.",
+      "article": "Yön. m. 23/A-4(b)",
+      "interpretation": true,
+      "precedentIds": [],
+      "params": {
+        "captionVisibleChars": 125,
+        "captionVisibleLines": 2
+      },
+      "messages": {
+        "pass": "İbare açıklamanın ilk {limit} karakteri içinde; \"...devamı\"na basmadan görünüyor.",
+        "fail": "İbare açıklamanın {position}. karakterinde bitiyor. Instagram ilk ~{limit} karakterden sonrasını \"...devamı\" ile gizliyor; ibare kaydırmadan görülemiyor.",
+        "fail_lines": "İbare açıklamanın {line}. satırında. Instagram yalnızca ilk {lines} satırı gösteriyor; ibare \"...devamı\"na basmadan görülemiyor.",
+        "na_nocaption": "Açıklama girilmedi.",
+        "na_nodisclosure": "Açıklamada “Reklam” ibaresi olmadığı için değerlendirilmedi."
+      }
+    },
+    {
+      "id": "VID_001",
+      "package": "video",
+      "title": "İbare videonun başında görünür",
+      "short": "Videoda ibare",
+      "summary": "Videoda ibare ilk saniyelerde görünmeli ve yeterince ekranda kalmalı.",
+      "article": "Yön. m. 23/A-4(b)",
+      "interpretation": true,
+      "precedentIds": [
+        "RK374_INFLUENCER"
+      ],
+      "params": {
+        "maxStartSec": 3,
+        "minVisibleSec": 3
+      },
+      "messages": {}
+    },
+    {
+      "id": "VID_002",
+      "package": "video",
+      "title": "Sesli ibare",
+      "short": "Sesli ibare",
+      "summary": "Sesli paylaşımlarda ibare sesli olarak da söylenmeli.",
+      "article": "Yön. m. 23/A-5 (yalnızca sesli paylaşımlarda zorunlu)",
+      "interpretation": false,
+      "precedentIds": [],
+      "params": {},
+      "messages": {}
+    },
+    {
+      "id": "VID_003",
+      "package": "video",
+      "title": "Riskli iddialar",
+      "short": "Riskli iddia",
+      "summary": "Kesin sonuç, tedavi ya da uzman onayı gibi iddialar hukuki inceleme gerektirebilir.",
+      "article": "Yön. m. 7, m. 7/5-g, m. 8/3",
+      "interpretation": false,
+      "precedentIds": [],
+      "params": {},
+      "messages": {}
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "_note": "Platform arayüzünün içeriği kapladığı bölgeler, görselin oranı olarak (0–1). Yaklaşık değerlerdir; gerçek ekran görüntüleriyle kalibre edilecek.",
+  "instagram_story": [
+    { "name": "Üst profil ve ilerleme çubuğu", "x": 0.0, "y": 0.0, "w": 1.0, "h": 0.11 },
+    { "name": "Alt yanıt alanı ve butonlar", "x": 0.0, "y": 0.88, "w": 1.0, "h": 0.12 }
+  ],
+  "instagram_reels": [
+    { "name": "Sağ ikon sütunu", "x": 0.85, "y": 0.45, "w": 0.15, "h": 0.45 },
+    { "name": "Alt açıklama ve profil alanı", "x": 0.0, "y": 0.78, "w": 0.85, "h": 0.22 }
+  ]
+}
