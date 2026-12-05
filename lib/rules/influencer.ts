@@ -47,11 +47,48 @@ export type DisclosureConfig = {
   disclosureWords: string[];
   /** Stems that look like a disclosure but are not: "reklamsız", "reklamcı". */
   excludedPrefixes: string[];
-  /** A disclosure followed by one of these is negated: "Reklam değil". */
+  /** Stems that negate a disclosure: "Reklam değil", "Reklam değildir", "#reklamyok". */
   negations: string[];
+  /** Whole words allowed between the disclosure and the negation: "reklam falan değil". */
+  negationFillers: string[];
+  /** At most this many fillers are skipped. */
+  maxFillers: number;
 };
 
 type PlacedToken = Token & { text?: StoryText };
+
+/** Punctuation and line breaks end a negation window: "Reklam, değil mi harika?" stays a disclosure. */
+const CLAUSE_STOP_RE = /[.,!?:·|\n\r]/;
+
+/**
+ * True when the disclosure token at `i` is negated: written together ("#reklamdeğil"), or followed by a
+ * negation with at most `maxFillers` filler words in between ("reklam falan değil"). The window stays in the
+ * same text item (image texts are separate items in one list) and ends at punctuation or a line break.
+ */
+export function isNegated(
+  tokens: PlacedToken[],
+  i: number,
+  cfg: DisclosureConfig,
+): boolean {
+  const token = tokens[i];
+  const negations = cfg.negations.map(foldTr);
+  const startsWithNegation = (w: string) =>
+    negations.some((n) => w.startsWith(n));
+
+  const stem = cfg.disclosureWords
+    .map(foldTr)
+    .find((w) => token.word.startsWith(w));
+  if (stem && startsWithNegation(token.word.slice(stem.length))) return true;
+
+  const fillers = new Set(cfg.negationFillers.map(foldTr));
+  let skipped = 0;
+  for (const next of tokens.slice(i + 1)) {
+    if (next.text !== token.text || CLAUSE_STOP_RE.test(next.gap)) return false;
+    if (startsWithNegation(next.word)) return true;
+    if (!fillers.has(next.word) || ++skipped > cfg.maxFillers) return false;
+  }
+  return false;
+}
 
 /**
  * Sorts image texts into reading order. Boxes whose vertical ranges overlap by at least half of the
@@ -92,17 +129,14 @@ function imageTokens(facts: StoryFacts): PlacedToken[] {
 function matcher(cfg: DisclosureConfig) {
   const words = cfg.disclosureWords.map(foldTr);
   const excluded = cfg.excludedPrefixes.map(foldTr);
-  const negations = new Set(cfg.negations.map(foldTr));
   /** The token is a disclosure word (ignoring negation). Mentions like "@reklam" never count. */
   const isWord = (t: Token) =>
     t.prefix !== "@" &&
     words.some((w) => t.word.startsWith(w)) &&
     !excluded.some((e) => t.word.startsWith(e));
   /** Index of the first non-negated disclosure, or -1. */
-  const firstIndex = (tokens: Token[]) =>
-    tokens.findIndex(
-      (t, i) => isWord(t) && !negations.has(tokens[i + 1]?.word ?? ""),
-    );
+  const firstIndex = (tokens: PlacedToken[]) =>
+    tokens.findIndex((t, i) => isWord(t) && !isNegated(tokens, i, cfg));
   return { isWord, firstIndex };
 }
 
@@ -117,15 +151,14 @@ export function imageDisclosureTexts(
   cfg: DisclosureConfig,
 ): StoryText[] {
   const { isWord } = matcher(cfg);
-  const negations = new Set(cfg.negations.map(foldTr));
   const tokens = imageTokens(facts);
   const found: StoryText[] = [];
   tokens.forEach((t, i) => {
     if (
       t.text &&
+      !found.includes(t.text) &&
       isWord(t) &&
-      !negations.has(tokens[i + 1]?.word ?? "") &&
-      !found.includes(t.text)
+      !isNegated(tokens, i, cfg)
     ) {
       found.push(t.text);
     }

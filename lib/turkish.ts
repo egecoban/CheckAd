@@ -25,6 +25,8 @@ export type Token = {
   start: number;
   /** End index (exclusive) in the source string. */
   end: number;
+  /** Raw text between the previous token (or the start) and this one: spaces, punctuation, line breaks. */
+  gap: string;
 };
 
 const TOKEN_RE = /[#@]?[\p{L}\p{N}_]+(?:[.'’][\p{L}\p{N}_]+)*/gu;
@@ -33,6 +35,7 @@ const TOKEN_RE = /[#@]?[\p{L}\p{N}_]+(?:[.'’][\p{L}\p{N}_]+)*/gu;
 export function tokenize(text: string): Token[] {
   const source = text.normalize("NFC");
   const tokens: Token[] = [];
+  let last = 0;
   for (const m of source.matchAll(TOKEN_RE)) {
     const raw = m[0];
     const prefix = raw[0] === "#" || raw[0] === "@" ? (raw[0] as "#" | "@") : "";
@@ -42,7 +45,9 @@ export function tokenize(text: string): Token[] {
       prefix,
       start: m.index,
       end: m.index + raw.length,
+      gap: source.slice(last, m.index),
     });
+    last = m.index + raw.length;
   }
   return tokens;
 }

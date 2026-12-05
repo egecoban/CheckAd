@@ -351,6 +351,7 @@ Yaklaşık değerlerdir; gerçek ekran görüntüleriyle kalibre edilecek.
 Tüm metin karşılaştırmaları `toLocaleLowerCase('tr-TR')` ile.
 
 **Disclosure:** `reklam` veya `tanıtım` kelimesini (başında `#` olsa da) içeren metin. `#işbirliği`, `#ad`, `#sponsored`, `#sp` disclosure **sayılmaz**.
+Olumsuzlanmış ibare de sayılmaz: "reklam değil", "reklam falan değil", "#reklamdeğil" (`isNegated`; aynı metin öğesinde, noktalama/satır sonundan önce, en fazla `maxFillers` dolgu kelimesi; listeler `rules.json` → INF_001.params).
 **Story'de caption yoktur**; story kontrolleri görsel içi yazılar üzerinden yapılır. Caption opsiyoneldir, doluysa INF_001–003 ona da uygulanır.
 
 - **INF_001:** Görsel yazılarında (ve varsa caption'da) disclosure yok → `fail`.

@@ -19,6 +19,8 @@ const DISCLOSURE = {
   disclosureWords: ["reklam", "tanıtım"],
   excludedPrefixes: ["reklamsız", "reklamcı", "reklamveren", "tanıtımsız"],
   negations: ["değil"],
+  negationFillers: ["falan"],
+  maxFillers: 3,
 };
 const P001 = {
   ...DISCLOSURE,

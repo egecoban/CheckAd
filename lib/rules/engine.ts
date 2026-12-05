@@ -77,11 +77,7 @@ export function storyClaimOutcomes(facts: StoryContext["facts"]) {
 export function evaluateStory(ctx: StoryContext): Violation[] {
   // One definition of "disclosure word" (INF_001's params) is shared by every rule that looks for it.
   const inf001Params = getRule("INF_001").params as Parameters<typeof inf001>[1];
-  const disclosure: DisclosureConfig = {
-    disclosureWords: inf001Params.disclosureWords,
-    excludedPrefixes: inf001Params.excludedPrefixes,
-    negations: inf001Params.negations,
-  };
+  const disclosure = disclosureConfig();
   const inf006Params = getRule("INF_006").params as { captionVisibleChars: number; captionVisibleLines: number };
   const inf004Params = getRule("INF_004").params as { minContrast: number; minHeightRatio: number };
   const inf005Params = getRule("INF_005").params as { maxOverlapRatio: number; uiZones: keyof typeof uiZones };
@@ -100,7 +96,13 @@ export function evaluateStory(ctx: StoryContext): Violation[] {
 
 function disclosureConfig(): DisclosureConfig {
   const p = getRule("INF_001").params as DisclosureConfig;
-  return { disclosureWords: p.disclosureWords, excludedPrefixes: p.excludedPrefixes, negations: p.negations };
+  return {
+    disclosureWords: p.disclosureWords,
+    excludedPrefixes: p.excludedPrefixes,
+    negations: p.negations,
+    negationFillers: p.negationFillers,
+    maxFillers: p.maxFillers,
+  };
 }
 
 /** The first on-screen disclosure in a video: VID_001 judges it, INF_004/INF_005 measure it. */

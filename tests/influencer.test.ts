@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getRule } from "@/lib/rules/config";
 import { evaluateStory, summarize } from "@/lib/rules/engine";
 import { boxKey, type Zone } from "@/lib/pixel";
 import {
@@ -18,6 +19,8 @@ const DISCLOSURE = {
   disclosureWords: ["reklam", "tanıtım"],
   excludedPrefixes: ["reklamsız", "reklamcı", "reklamveren", "tanıtımsız"],
   negations: ["değil"],
+  negationFillers: ["falan"],
+  maxFillers: 3,
 };
 const P001 = { ...DISCLOSURE, insufficientTags: ["#işbirliği", "#ad", "#sponsored"] };
 const P002 = { handlePhrases: ["tarafından sağlan", "teşekkür"] };
@@ -75,6 +78,81 @@ describe("INF_001 disclosure word", () => {
     const r = inf001(ctx([t("Reklam", 100)], { caption: "Çok güzel #güzellik" }), P001);
     expect(r.status).toBe("fail");
     expect(r.parts.map((p) => p.key)).toEqual(["fail_caption"]);
+  });
+});
+
+describe("INF_001 negated disclosure (data/rules.json)", () => {
+  const RULES001 = getRule("INF_001").params as Parameters<typeof inf001>[1];
+  const RULES006 = { ...RULES001, captionVisibleChars: 125, captionVisibleLines: 2 };
+  const STORY_LINE =
+    "Kızlar asla reklam falan değil, çok sorduğunuz için bizzat deneyip aşırı memnun kaldığım için paylaşıyorum!!";
+  const image = (content: string) => inf001(ctx([t(content, 100)]), RULES001).status;
+
+  it("fails the real story line 'asla reklam falan değil'", () => {
+    const r = inf001(ctx([t(STORY_LINE, 300)]), RULES001);
+    expect(r.status).toBe("fail");
+    expect(r.parts.map((p) => p.key)).toEqual(["fail_image"]);
+  });
+
+  it("fails the same line in the caption", () => {
+    const r = inf001(ctx([t("Reklam · Lumi Cosmetics", 100)], { caption: STORY_LINE }), RULES001);
+    expect(r.status).toBe("fail");
+    expect(r.parts.map((p) => p.key)).toEqual(["fail_caption"]);
+  });
+
+  it.each(["Reklam değil", "reklam falan değil", "Asla reklam filan değildir", "Bu bir reklam değil", "reklam falan degil"])(
+    "fails '%s'",
+    (content) => expect(image(content)).toBe("fail"),
+  );
+
+  it.each(["#reklamdeğil", "#reklamyok", "#reklamdegil", "#tanıtımdeğildir"])("fails the joined hashtag '%s'", (content) =>
+    expect(image(content)).toBe("fail"),
+  );
+
+  it.each([
+    "Reklam · Lumi Cosmetics",
+    "#reklam",
+    "Tanıtım: @lumi tarafından sağlandı.",
+    "Reklam, değil mi harika?",
+    "#reklam kargo ücreti yok",
+    "Reklam · Lumi Cosmetics, stok yok",
+  ])("passes '%s'", (content) => expect(image(content)).toBe("pass"));
+
+  it("stops after maxFillers filler words", () => {
+    expect(image("reklam falan filan hiç değil")).toBe("fail"); // 3 fillers
+    expect(image("reklam falan filan hiç de değil")).toBe("pass"); // 4 fillers: too far to be read as one phrase
+  });
+
+  it("does not look into the next text item or past a line break", () => {
+    expect(inf001(ctx([t("Reklam", 100), t("değil", 200)]), RULES001).status).toBe("pass");
+    const caption = "Reklam\ndeğil mi güzel?";
+    expect(inf001(ctx([t("Reklam · Lumi Cosmetics", 100)], { caption }), RULES001).status).toBe("pass");
+  });
+
+  it("counts the correct disclosure when the image also has a negated one", () => {
+    const good = t("Reklam · Lumi Cosmetics", 200);
+    const r = inf001(ctx([t(STORY_LINE, 100), good]), RULES001);
+    expect(r).toMatchObject({ status: "pass", box_2d: good.box_2d });
+    expect(imageDisclosureTexts(ctx([t(STORY_LINE, 100), good]).facts, RULES001)).toEqual([good]);
+  });
+
+  it("INF_003 does not treat the negated word as the disclosure", () => {
+    expect(inf003(ctx([], { caption: STORY_LINE }), RULES001).status).toBe("na");
+    const r = inf003(ctx([], { caption: "Reklam değil #güzellik #reklam" }), RULES001);
+    expect(r.status).toBe("fail");
+    expect(r.parts[0].params).toEqual({ disclosure: "#reklam", firstTag: "#güzellik" });
+  });
+
+  it("INF_006 does not treat the negated word as the disclosure", () => {
+    expect(inf006(ctx([], { caption: STORY_LINE }), RULES006).parts[0].key).toBe("na_nodisclosure");
+    const caption = "Asla reklam falan değil! " + "a".repeat(110) + " #reklam";
+    expect(inf006(ctx([], { caption }), RULES006)).toMatchObject({ status: "fail", measured: { position: 143 } });
+  });
+
+  it("lists #tavsiye and #öneri as tags that do not replace the disclosure", () => {
+    const r = inf001(ctx([t("#tavsiye", 100), t("#öneri", 200)]), RULES001);
+    expect(r.status).toBe("fail");
+    expect(r.parts[1].params?.tags).toBe('"#tavsiye", "#öneri"');
   });
 });
 

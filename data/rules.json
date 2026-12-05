@@ -28,8 +28,40 @@
           "tanıtımsız"
         ],
         "negations": [
-          "değil"
+          "değil",
+          "değildir",
+          "değiliz",
+          "yok",
+          "olmayan",
+          "olmadığı",
+          "içermez",
+          "içermiyor",
+          "sayılmaz",
+          "degil",
+          "degildir",
+          "degiliz",
+          "olmadigi",
+          "icermez",
+          "icermiyor",
+          "sayilmaz"
         ],
+        "negationFillers": [
+          "falan",
+          "filan",
+          "kesinlikle",
+          "asla",
+          "hiç",
+          "hiçbir",
+          "de",
+          "da",
+          "bir",
+          "şekilde",
+          "hic",
+          "hicbir",
+          "sekilde"
+        ],
+        "maxFillers": 3,
+        "_negationNote": "Disclosure kelimesinden sonra (aynı metin öğesinde, noktalama . , ! ? : · | ya da satır sonundan önce) en fazla maxFillers dolgu kelimesi atlanarak bir olumsuzluk kelimesi gelirse ibare sayılmaz: “reklam falan değil”. Bitişik hashtag de olumsuzdur: “#reklamdeğil”. Olumsuzluklar kök olarak eşleşir (“değil” → “değildir”), dolgu kelimeleri tam kelime olarak.",
         "insufficientTags": [
           "#işbirliği",
           "#işbirligi",
@@ -43,7 +75,9 @@
           "#collab",
           "#partner",
           "#gifted",
-          "#hediye"
+          "#hediye",
+          "#tavsiye",
+          "#öneri"
         ]
       },
       "messages": {
