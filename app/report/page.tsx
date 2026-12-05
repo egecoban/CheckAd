@@ -24,11 +24,16 @@ import {
   type StoryReport,
 } from "@/lib/report";
 import { readStoredReport, subscribeReport } from "@/lib/report-store";
-import { summarize } from "@/lib/rules/engine";
+import { getRule } from "@/lib/rules/config";
+import { STORY_RULE_IDS, summarize } from "@/lib/rules/engine";
 import { groupAnnotations, verdict } from "@/lib/story-view";
 import { cn } from "@/lib/utils";
 
 const seconds = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
+/** m. 23/A rules in a story check; risky claims (CLM_*) are listed separately. */
+const DISCLOSURE_RULES = STORY_RULE_IDS.filter(
+  (id) => getRule(id).package === "influencer",
+).length;
 const shortDate = new Intl.DateTimeFormat("tr-TR", {
   day: "numeric",
   month: "long",
@@ -150,7 +155,7 @@ function ReportSheet({ report }: { report: StoryReport }) {
         <p className="max-w-[64ch] text-ink-soft">
           Ticari Reklam ve Haksız Ticari Uygulamalar Yönetmeliği m. 23/A (1
           Ağustos 2026’dan itibaren yürürlükteki hali) kapsamında influencer
-          paylaşımı için reklam ibaresi kontrolü.
+          paylaşımı için reklam ibaresi kontrolü ve riskli ifade taraması.
         </p>
       </section>
 
@@ -201,7 +206,9 @@ function ReportSheet({ report }: { report: StoryReport }) {
         <Fact term="Görsel okuma">
           <Reading check={report.after} />
         </Fact>
-        <Fact term="Kontrol edilen">6 madde · m. 23/A</Fact>
+        <Fact term="Kontrol edilen">
+          {DISCLOSURE_RULES} madde · m. 23/A, riskli ifadeler
+        </Fact>
         <Fact term="Kontrol tarihi">{created}</Fact>
       </dl>
 
@@ -336,7 +343,7 @@ function ReportSheet({ report }: { report: StoryReport }) {
         </ul>
       </section>
 
-      <footer className="flex justify-between gap-4 border-t border-brand-100 pt-4 text-[12px] text-ink-soft">
+      <footer className="flex justify-between gap-4 border-t border-brand-100 pt-4 text-[12px] text-ink-soft print:break-before-avoid">
         <span>CheckAd · Yayın öncesi reklam mevzuatı kontrolü</span>
         <span className="tabular-nums">
           {report.id} · {created}

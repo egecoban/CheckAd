@@ -93,44 +93,50 @@ export type Suggestion = {
   time_s?: number;
 };
 
-const SUGGESTION_ORDER = ["VID_001", "INF_004", "INF_005", "VID_002", "VID_003"];
+const SUGGESTION_ORDER = ["VID_001", "INF_004", "INF_005", "VID_002"];
 
 /**
  * Reels fixes (spec §9): the video is not edited; each failing or risky rule gets one suggestion,
  * worded from the "fix" templates in data/rules.json. The label is the same one CheckAd draws on a
- * story, so following the advice also satisfies INF_002.
+ * story, so following the advice also satisfies INF_002. Risky claims (CLM_*) come last, one per quote,
+ * in video order.
  */
 export function reelsSuggestions(violations: Violation[], brandName: string, handle: string): Suggestion[] {
   const label = disclosureLabelText(brandName, handle) ?? "Reklam";
   const brand = brandName.trim() || (handle.trim() ? `@${handle.trim().replace(/^@+/, "")}` : "Reklam veren");
   const vid001 = getRule("VID_001").params as { maxStartSec: number; minVisibleSec: number };
-
-  const problems = violations
-    .filter((v) => v.status === "fail" || v.status === "warn")
-    .sort(
-      (a, b) =>
-        SUGGESTION_ORDER.indexOf(a.ruleId) - SUGGESTION_ORDER.indexOf(b.ruleId) || (a.time_s ?? 0) - (b.time_s ?? 0),
-    );
+  const problems = violations.filter((v) => v.status === "fail" || v.status === "warn");
 
   const out: Suggestion[] = [];
-  for (const v of problems) {
+  for (const v of problems
+    .filter((p) => SUGGESTION_ORDER.includes(p.ruleId))
+    .sort((a, b) => SUGGESTION_ORDER.indexOf(a.ruleId) - SUGGESTION_ORDER.indexOf(b.ruleId))) {
     const template = getRule(v.ruleId).messages.fix;
     if (!template) continue;
-    const params: Record<string, string | number> = {
-      label,
-      brand,
-      max: vid001.maxStartSec,
-      min: vid001.minVisibleSec,
-      zone: String(v.measured?.zone ?? ""),
-    };
-    if (v.ruleId === "VID_003") {
-      params.atKi = clockAt(v.time_s ?? 0, true);
-      params.quote = String(v.measured?.quote ?? "");
-    }
     out.push({
       ruleId: v.ruleId,
-      text: fillTemplate(template, params),
+      text: fillTemplate(template, {
+        label,
+        brand,
+        max: vid001.maxStartSec,
+        min: vid001.minVisibleSec,
+        zone: String(v.measured?.zone ?? ""),
+      }),
       time_s: v.ruleId === "VID_001" ? 0 : v.time_s,
+    });
+  }
+
+  const claimFix = getRule("CLM_000").messages.fix_video;
+  const claims = problems
+    .filter((v) => getRule(v.ruleId).package === "claims")
+    .flatMap((v) => (v.quotes ?? []).map((q) => ({ ruleId: v.ruleId, ...q })))
+    .filter((q) => q.time_s !== undefined)
+    .sort((a, b) => a.time_s! - b.time_s!);
+  for (const q of claims) {
+    out.push({
+      ruleId: q.ruleId,
+      text: fillTemplate(claimFix, { atKi: clockAt(q.time_s!, true), quote: q.quote }),
+      time_s: q.time_s,
     });
   }
   return out;

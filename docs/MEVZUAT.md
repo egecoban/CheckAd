@@ -1,6 +1,6 @@
 # CheckAd: Mevzuat ve Emsal Notları
 
-> Son güncelleme: 4 Aralık 2026. Bu dosya ekibin ve Claude Code'un mevzuat hafızasıdır.
+> Son güncelleme: 5 Aralık 2026 (riskli ifade kuralları CLM_* eklendi). Bu dosya ekibin ve Claude Code'un mevzuat hafızasıdır.
 > **Hukuki görüş değildir.** Kaynaklar: Resmî Gazete, Ticaret Bakanlığı duyuruları, hukuk bürosu notları ve haberler.
 > İşaretler: ✅ = resmî/birincil kaynaktan doğrulandı · 🟡 = ikincil kaynaktan doğrulandı · ⚠️ = doğrulanamadı ya da çelişkili.
 
@@ -76,9 +76,11 @@ Arka plan: Bu kurallar 2021'de Reklam Kurulu'nun **Sosyal Medya Etkileyicileri K
 
 | Hüküm | Özet | CheckAd'deki yeri |
 |---|---|---|
-| **m. 7/5-g** | Akademik unvanlar, ödüller gibi ifadeler aldatıcı biçimde kullanılamaz ve ispatlanmalıdır | VID_003 (`professional_endorsement`) |
-| **m. 8/3** | Gıda ve takviye edici gıdalarda hastalık tedavi/önleme iddiası yasak | VID_003 (`health_treatment`) |
-| **m. 7 (genel)** | Aldatıcı, yanıltıcı, ispatlanamayan iddialar | VID_003, DSC_004, PKG_001 |
+| **m. 7/5-g** | Akademik unvanlar, ödüller gibi ifadeler aldatıcı biçimde kullanılamaz ve ispatlanmalıdır | CLM_EXPERT (`professional_endorsement`) |
+| **m. 8/3** | Gıda ve takviye edici gıdalarda hastalık tedavi/önleme iddiası yasak | CLM_TREATMENT (`health_treatment`) |
+| **m. 7 (genel)** | Aldatıcı, yanıltıcı, ispatlanamayan iddialar | CLM_RESULT, CLM_NATURAL, CLM_TEST, CLM_URGENCY, CLM_EARNINGS, CLM_TREATMENT; vizyonda DSC_004, PKG_001 |
+| **m. 27/3** | Yasa dışı şans oyunlarının reklamı ⚠️ (metin teyit edilmedi) | CLM_GAMBLING (`gambling`, `gambling_ui`). Teyit edilemezse dayanak "Yön. m. 7" gösterilir. |
+| **6502 m. 61** | Ticari reklamlar doğru ve dürüst olmalı, tüketiciyi aldatmamalı (kanun düzeyi genel hüküm) 🟡 | CLM_EARNINGS |
 | **m. 18/8** | YZ ya da yazılım tüketici davranışını etkiliyorsa ya da gerçekçi YZ dijital karakter kullanılıyorsa bu açıkça belirtilmeli | Vizyon (YZ ibaresi kontrolü) |
 | **m. 27/12** | Gerçek bir kişinin YZ dijital kopyasını ürünü kullanmış/önermiş gibi göstermek yasak | Vizyon |
 | **m. 17/3, 5, 6** | Çevresel beyan belgeli olmalı; "doğa dostu" gibi genel ifadeler açıklamasız kullanılamaz | Vizyon (yeşil iddia paketi) |
@@ -112,7 +114,7 @@ Ek bulgular (13 Ağustos 2026 toplantısı): yayımlanmayan tüketici yorumları
 | INF_006 | m. 23/A-4(b) | ✅ **Onaylandı (5.12.2026):** Caption'da ibare, "...devamı" kesiminden önce (ilk ~125 karakter) olmalı. |
 | VID_001 | m. 23/A-4(b) | "3 sn" CheckAd yorumu olarak etiketlenmeli. |
 | VID_002 | m. 23/A-5 | Yalnızca sesli paylaşımlarda zorunlu. Videoda `warn` değil, **"öneri"** olarak gösterilmeli. |
-| VID_003 | m. 7/5-g, m. 8/3, m. 7 | Hukuki inceleme uyarısı olarak kalmalı. |
+| VID_003 → CLM_* | m. 7/5-g, m. 8/3, m. 7, m. 27/3, 6502 m. 61 | ✅ **Uygulandı (5.12.2026):** Story ve Reels ortak CLM_* kuralları; hukuki inceleme uyarısı olarak kalıyor, emsal yok. Karar: `docs/HIBRIT-IDDIA-KONTROLU.md`. |
 | DSC_001 | m. 14/3 | Doğru. Hizmet ve çabuk bozulan mal istisnası belirtilmeli. |
 | DSC_002 | m. 14/3 + m. 7 | Doğru. |
 | DSC_003 | m. 14/3 (DSC_001'in özel hali) | Ayrı ihlal sayılırsa aynı sorun iki kez cezalandırılmış gibi görünür. DSC_001'e kanıt olarak eklenmeli. |
@@ -143,5 +145,6 @@ Resmî:
 - [ ] 374. RK bülteni PDF'i okunacak (otomatik araçla metin çıkarılamadı).
 - [ ] RK 375 için 5 milyon TL tutarı birincil kaynaktan teyit edilecek; edilemezse sunumda kullanılmayacak.
 - [ ] 13 Ağustos 2026 toplantısının numarası teyit edilecek (372 varsayımı).
+- [ ] CLM_* dayanakları (özellikle **m. 27/3** yasa dışı şans oyunu) RG 33297 metninden teyit edilecek; `data/rules.json`'daki `_verify` notları ancak teyitten sonra silinecek.
 - [ ] 6502 m. 77 kapsamında 2026 ceza tutarları (yeniden değerleme oranı %27,83).
 - [ ] TGK Etiketleme Yönetmeliği'nde miktar beyanı maddesinin numarası.

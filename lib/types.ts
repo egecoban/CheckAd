@@ -12,10 +12,23 @@ export type StoryText = {
   kind: TextKind;
 };
 
+/** A risky claim written in the image; `category` is an id from data/claim-categories.json. */
+export type StoryClaim = {
+  quote: string;
+  /** Tight box around the whole sentence (it may span several lines). */
+  box_2d: Box2D;
+  category: string;
+};
+
+export const VISUAL_FLAGS = ["gambling_ui"] as const;
+export type VisualFlag = (typeof VISUAL_FLAGS)[number];
+
 /** Facts extracted by Gemini from a story image. No decisions here. */
 export type StoryFacts = {
   texts: StoryText[];
   brands_visible: string[];
+  claims: StoryClaim[];
+  visual_flags: VisualFlag[];
 };
 
 /** "na" = not applicable (e.g. no caption given), shown grey, never counted as a pass. */
@@ -33,7 +46,15 @@ export type Violation = {
   box_2d?: Box2D;
   time_s?: number;
   measured?: Record<string, number | string>;
+  /** Risky-claim rules (CLM_*): every quote of the category, with its box (story) or second (video). */
+  quotes?: ClaimQuote[];
   precedentIds: string[];
+};
+
+export type ClaimQuote = {
+  quote: string;
+  box_2d?: Box2D;
+  time_s?: number;
 };
 
 export type AnalyzeMeta = {
@@ -61,7 +82,7 @@ export type SpokenDisclosure = {
   quote: string | null;
 };
 
-/** A spoken sentence that makes a claim; `category` is an id from data/claim-categories.json. */
+/** A spoken sentence that makes a risky claim; `category` is an id from data/claim-categories.json. */
 export type Claim = {
   t: number;
   quote: string;

@@ -1,15 +1,18 @@
 import "server-only";
 import { FileState, GoogleGenAI, ThinkingLevel, Type, type Part, type Schema } from "@google/genai";
 import { normalizeBox } from "./box";
-import { CLAIM_CATEGORIES, CLAIM_CATEGORY_IDS } from "./claim-categories";
+import { CLAIM_CATEGORY_IDS, claimCategoryPromptList } from "./claim-categories";
 import {
   TEXT_KINDS,
+  VISUAL_FLAGS,
   type Claim,
   type OnscreenText,
   type ReelsFacts,
+  type StoryClaim,
   type StoryFacts,
   type StoryText,
   type TextKind,
+  type VisualFlag,
 } from "./types";
 
 /**
@@ -50,7 +53,22 @@ Rules:
 - "box_2d": a TIGHT box around the glyphs only, as [ymin, xmin, ymax, xmax], each an integer normalized to 0-1000 relative to the full image.
 - "kind": "hashtag" if it starts with #, "mention" if it starts with @, "disclosure" if it is a standalone advertising label word such as "Reklam" or "Tanıtım" without #, otherwise "other".
 - "brands_visible": brand or company names that are visibly written or shown as a logo. Empty array if none.
-- Do not invent text. If nothing is legible, return an empty "texts" array.`;
+- Do not invent text. If nothing is legible, return an empty "texts" array.
+
+Also list risky advertising claims in "claims". For each sentence in the image (it may span several lines) that makes one of the claims below, add one item:
+- "quote": the sentence exactly as written
+- "box_2d": a tight box around the whole sentence, same format as above
+- "category": one of
+${claimCategoryPromptList("  ")}
+One sentence may appear once per category it matches. Do not judge legality and do not cite any law. Report only what is written. Empty array if none.
+"visual_flags": include "gambling_ui" if slot machines, casino games, jackpots or betting screens are shown. Empty array otherwise.`;
+
+const box2dSchema: Schema = {
+  type: Type.ARRAY,
+  items: { type: Type.INTEGER },
+  minItems: "4",
+  maxItems: "4",
+};
 
 const storySchema: Schema = {
   type: Type.OBJECT,
@@ -74,14 +92,31 @@ const storySchema: Schema = {
       },
     },
     brands_visible: { type: Type.ARRAY, items: { type: Type.STRING } },
+    claims: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          quote: { type: Type.STRING },
+          box_2d: box2dSchema,
+          category: { type: Type.STRING, enum: CLAIM_CATEGORY_IDS },
+        },
+        required: ["quote", "box_2d", "category"],
+        propertyOrdering: ["quote", "box_2d", "category"],
+      },
+    },
+    visual_flags: { type: Type.ARRAY, items: { type: Type.STRING, enum: [...VISUAL_FLAGS] } },
   },
-  required: ["texts", "brands_visible"],
-  propertyOrdering: ["texts", "brands_visible"],
+  required: ["texts", "brands_visible", "claims", "visual_flags"],
+  propertyOrdering: ["texts", "brands_visible", "claims", "visual_flags"],
 };
 
-/** Validates and cleans the raw model output so the rule engine can trust its shape. */
+/**
+ * Validates and cleans the raw model output so the rule engine can trust its shape. Missing or broken
+ * claims/visual_flags become empty arrays (older recordings have neither); unknown categories are dropped.
+ */
 export function parseStoryFacts(raw: unknown): StoryFacts {
-  const obj = (raw ?? {}) as { texts?: unknown; brands_visible?: unknown };
+  const obj = (raw ?? {}) as { texts?: unknown; brands_visible?: unknown; claims?: unknown; visual_flags?: unknown };
   const texts: StoryText[] = [];
   if (Array.isArray(obj.texts)) {
     for (const t of obj.texts as Array<Record<string, unknown>>) {
@@ -95,7 +130,26 @@ export function parseStoryFacts(raw: unknown): StoryFacts {
   const brands_visible = Array.isArray(obj.brands_visible)
     ? obj.brands_visible.filter((b): b is string => typeof b === "string" && b.trim() !== "")
     : [];
-  return { texts, brands_visible };
+
+  const claims: StoryClaim[] = [];
+  const seen = new Set<string>();
+  if (Array.isArray(obj.claims)) {
+    for (const c of obj.claims as Array<Record<string, unknown>>) {
+      const quote = typeof c?.quote === "string" ? c.quote.trim() : "";
+      const box = normalizeBox(c?.box_2d);
+      const category = typeof c?.category === "string" ? c.category : "";
+      if (!quote || !box || !CLAIM_CATEGORY_IDS.includes(category)) continue;
+      const key = `${category}|${quote}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      claims.push({ quote, box_2d: box, category });
+    }
+  }
+  const visual_flags = Array.isArray(obj.visual_flags)
+    ? [...new Set(obj.visual_flags.filter((f): f is VisualFlag => VISUAL_FLAGS.includes(f as VisualFlag)))]
+    : [];
+
+  return { texts, brands_visible, claims, visual_flags };
 }
 
 export async function extractStoryFacts(image: { base64: string; mimeType: string }) {
@@ -142,10 +196,10 @@ Return:
   - "box_2d": a TIGHT box around the glyphs only while the text is visible, as [ymin, xmin, ymax, xmax], each an integer normalized to 0-1000 relative to the full video frame.
   - If the same text disappears and appears again later, return a separate item for each appearance.
 - "spoken_disclosure": whether anyone in the audio SAYS that the video is an advertisement or a promotion (for example the words "reklam" or "tanıtım"). If so: present=true, "start_s" the second it is said, "quote" the exact words. Otherwise present=false, start_s=null, quote=null. On-screen text does not count here.
-- "claims": every SPOKEN sentence that states something about the product's effect, results, speed, health benefits, naturalness or safety, scientific or clinical testing, or that attributes the recommendation to a doctor, dermatologist, expert or academic title.
+- "claims": every SPOKEN sentence that makes one of the risky claims listed below. Do not judge legality.
   - "t": the second the sentence starts. "quote": the sentence verbatim in its original language, without translating.
   - "category": the single best matching id from this list:
-${CLAIM_CATEGORIES.map((c) => `    - "${c.id}": ${c.label}`).join("\n")}
+${claimCategoryPromptList("    ")}
 
 All times are seconds from the start of the video, as decimals (for example 7.2).
 Do not invent anything that is not seen or heard. Use empty arrays when there is nothing to report.`;
@@ -243,8 +297,8 @@ export function parseReelsFacts(raw: unknown): ReelsFacts {
       const t = seconds(c?.t);
       const quote = typeof c?.quote === "string" ? c.quote.trim() : "";
       if (t === null || !quote) continue;
-      const category =
-        typeof c.category === "string" && CLAIM_CATEGORY_IDS.includes(c.category) ? c.category : "other";
+      const category = typeof c?.category === "string" ? c.category : "";
+      if (!CLAIM_CATEGORY_IDS.includes(category)) continue;
       claims.push({ t, quote, category });
     }
   }

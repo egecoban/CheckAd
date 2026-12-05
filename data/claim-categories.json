@@ -1,8 +1,10 @@
 [
-  { "id": "health_treatment", "label": "Hastalık tedavi/önleme iddiası", "risk": "fail" },
-  { "id": "absolute_result", "label": "Kesin ve hızlı sonuç iddiası", "risk": "warn" },
-  { "id": "professional_endorsement", "label": "Doktor/uzman/akademik unvan atfı", "risk": "warn" },
-  { "id": "absolute_natural", "label": "\"%100 doğal\", \"tamamen zararsız\" gibi mutlak ifadeler", "risk": "warn" },
-  { "id": "unverified_test", "label": "\"Klinik olarak kanıtlanmış\" gibi ispat gerektiren iddialar", "risk": "warn" },
-  { "id": "other", "label": "Diğer", "risk": "pass" }
+  { "id": "gambling", "description": "promotes betting, casino, slots or jackpots" },
+  { "id": "health_treatment", "description": "claims to treat, cure or prevent a disease or medical condition" },
+  { "id": "guaranteed_earnings", "description": "promises easy, certain or fast money (\"parayı katladım\", \"garantili kazanç\")" },
+  { "id": "false_urgency", "description": "pressure to act immediately or secrecy (\"hemen girin\", \"kimse bilmezken\", \"son saatler\")" },
+  { "id": "absolute_result", "description": "certain, complete or very fast results (\"tamamen yok oldu\", \"2 günde\")" },
+  { "id": "professional_endorsement", "description": "a doctor, dermatologist, expert, academic title or clinic recommends it" },
+  { "id": "absolute_natural", "description": "absolute purity or safety (\"%100 doğal\", \"kimyasal içermez\", \"tamamen zararsız\")" },
+  { "id": "unverified_test", "description": "claims of tests or proof (\"klinik olarak kanıtlanmış\", \"dermatolojik test edildi\")" }
 ]

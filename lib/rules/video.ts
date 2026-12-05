@@ -1,10 +1,10 @@
-import type { ClaimCategory } from "../claim-categories";
 import { foldTr, numberLocative, tokenize } from "../turkish";
 import type { OnscreenText, ReelsFacts } from "../types";
+import { claimOutcomes, type ClaimItem, type ClaimsConfig } from "./claims";
 import { textHasDisclosure, type DisclosureConfig, type MessagePart, type RuleOutcome } from "./influencer";
 
 /**
- * Video rules (spec §7: VID_001–VID_003). Pure functions: Reels facts in, outcome out.
+ * Video rules (spec §7: VID_001–VID_003; VID_003 runs the shared CLM_* rules). Pure functions: Reels facts in, outcome out.
  * They return message KEYS and params; the Turkish text lives in data/rules.json.
  */
 
@@ -130,33 +130,14 @@ export function vid002(ctx: ReelsContext): RuleOutcome {
 }
 
 /**
- * VID_003: one outcome per risky spoken claim, at the category's risk (warn/fail), so each row can jump
- * to its second. Claims whose category is not risky are not listed; with none left, one `pass`.
- * The rule never says a claim is unlawful: the message recommends legal review.
+ * VID_003: risky spoken claims. Runs the CLM_* rules shared with the story (lib/rules/claims.ts), with each
+ * row pointing at a second instead of a box: one row per category, the quotes listed with their times.
  */
-export function vid003(ctx: ReelsContext, categories: ClaimCategory[]): RuleOutcome[] {
-  const byId = new Map(categories.map((c) => [c.id, c]));
-  const risky = ctx.facts.claims
-    .map((claim) => ({ claim, category: byId.get(claim.category) }))
-    .filter(
-      (x): x is { claim: typeof x.claim; category: ClaimCategory } =>
-        !!x.category && (x.category.risk === "warn" || x.category.risk === "fail"),
-    )
-    .sort((a, b) => a.claim.t - b.claim.t);
-
-  if (risky.length === 0) return [{ ruleId: "VID_003", status: "pass", parts: [{ key: "pass" }] }];
-
-  return risky.map(({ claim, category }) => ({
-    ruleId: "VID_003",
-    status: category.risk,
-    title: category.label,
-    parts: [
-      {
-        key: category.risk,
-        params: { at: clockAt(claim.t), quote: claim.quote, label: category.label },
-      },
-    ],
-    time_s: claim.t,
-    measured: { category: category.id, quote: claim.quote },
-  }));
+export function vid003(ctx: ReelsContext, cfg: Omit<ClaimsConfig, "formatQuote" | "passKey">): RuleOutcome[] {
+  const items: ClaimItem[] = ctx.facts.claims.map((c) => ({ quote: c.quote, category: c.category, time_s: c.t }));
+  return claimOutcomes(items, [], {
+    ...cfg,
+    formatQuote: (item) => `${clockAt(item.time_s ?? 0, true)} “${item.quote}”`,
+    passKey: "pass_video",
+  });
 }

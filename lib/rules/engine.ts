@@ -1,8 +1,9 @@
+import rulesData from "@/data/rules.json";
 import type { OnscreenText, ReelsFacts, Violation } from "../types";
 import uiZones from "@/data/ui-zones.json";
-import { CLAIM_CATEGORIES } from "../claim-categories";
 import type { Zone } from "../pixel";
-import { fillTemplate, getRule } from "./config";
+import { claimOutcomes, type ClaimRule, type ClaimsConfig } from "./claims";
+import { fillTemplate, getRule, type RuleDef } from "./config";
 import {
   inf001,
   inf002,
@@ -36,12 +37,41 @@ export function toViolation(outcome: RuleOutcome): Violation {
     box_2d: outcome.box_2d,
     time_s: outcome.time_s,
     measured: outcome.measured,
+    quotes: outcome.quotes,
     precedentIds: outcome.status === "fail" || outcome.status === "warn" ? rule.precedentIds : [],
   };
 }
 
-/** Story rules in evaluation order (shown as the checklist before results arrive). */
-export const STORY_RULE_IDS = ["INF_001", "INF_002", "INF_003", "INF_004", "INF_005", "INF_006"] as const;
+/** Story rules in evaluation order (shown as the checklist before results arrive). CLM_000 stands for every CLM_* rule. */
+export const STORY_RULE_IDS = ["INF_001", "INF_002", "INF_003", "INF_004", "INF_005", "INF_006", "CLM_000"] as const;
+
+/** The CLM_* category rules and list templates from data/rules.json; statuses come only from params.status. */
+export function claimsConfig(): Omit<ClaimsConfig, "formatQuote" | "passKey"> {
+  const summary = getRule("CLM_000");
+  const rules: ClaimRule[] = (rulesData.rules as unknown as RuleDef[])
+    .filter((r) => r.package === "claims" && typeof r.params.category === "string")
+    .map((r) => ({
+      id: r.id,
+      category: r.params.category as string,
+      status: r.params.status === "fail" ? "fail" : "warn",
+      visualFlag: typeof r.params.visualFlag === "string" ? r.params.visualFlag : undefined,
+    }));
+  return {
+    rules,
+    maxQuotes: summary.params.maxQuotes as number,
+    listMany: summary.messages.list_many,
+    listMore: summary.messages.list_more,
+  };
+}
+
+/** Risky claims written in the image (CLM_*), each row pointing at the box of its first quote. */
+export function storyClaimOutcomes(facts: StoryContext["facts"]) {
+  return claimOutcomes(
+    facts.claims.map((c) => ({ quote: c.quote, category: c.category, box_2d: c.box_2d })),
+    facts.visual_flags,
+    { ...claimsConfig(), formatQuote: (item) => `“${item.quote}”`, passKey: "pass" },
+  );
+}
 
 /** Runs every story rule. INF_004 needs ctx.contrastByBox from the browser; until then it is "na". */
 export function evaluateStory(ctx: StoryContext): Violation[] {
@@ -63,6 +93,7 @@ export function evaluateStory(ctx: StoryContext): Violation[] {
     inf004(ctx, { ...disclosure, ...inf004Params }),
     inf005(ctx, { ...disclosure, maxOverlapRatio: inf005Params.maxOverlapRatio, zones }),
     inf006(ctx, { ...disclosure, ...inf006Params }),
+    ...storyClaimOutcomes(ctx.facts),
   ];
   return outcomes.map(toViolation);
 }
@@ -78,7 +109,7 @@ export function firstVideoDisclosure(facts: ReelsFacts): OnscreenText | undefine
 }
 
 /** Reels rules in evaluation order (shown as the checklist before results arrive). */
-export const REELS_RULE_IDS = ["VID_001", "INF_004", "INF_005", "VID_002", "VID_003"] as const;
+export const REELS_RULE_IDS = ["VID_001", "INF_004", "INF_005", "VID_002", "CLM_000"] as const;
 
 /**
  * Runs every Reels rule (spec §7). INF_004/INF_005 judge the first on-screen disclosure, the one VID_001
@@ -95,7 +126,12 @@ export function evaluateReels(ctx: ReelsContext): Violation[] {
   // The story rules INF_004/INF_005 run unchanged on the first disclosure, as a one-text "image".
   const first = firstVideoDisclosure(ctx.facts);
   const frame: StoryContext = {
-    facts: { texts: first ? [{ content: first.content, box_2d: first.box_2d, kind: "other" }] : [], brands_visible: [] },
+    facts: {
+      texts: first ? [{ content: first.content, box_2d: first.box_2d, kind: "other" }] : [],
+      brands_visible: [],
+      claims: [],
+      visual_flags: [],
+    },
     brandName: ctx.brandName,
     handle: ctx.handle,
     caption: "",
@@ -114,7 +150,7 @@ export function evaluateReels(ctx: ReelsContext): Violation[] {
     atFirst(inf004(frame, { ...disclosure, ...inf004Params })),
     atFirst(inf005(frame, { ...disclosure, maxOverlapRatio: inf005Params.maxOverlapRatio, zones })),
     vid002(ctx),
-    ...vid003(ctx, CLAIM_CATEGORIES),
+    ...vid003(ctx, claimsConfig()),
   ];
   return outcomes.map(toViolation);
 }

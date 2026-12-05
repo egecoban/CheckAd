@@ -132,7 +132,7 @@ export function ViolationList({
         const Icon = s.icon;
         const hasBox = Boolean(v.box_2d) && v.status !== "na";
         const seekable = Boolean(onSelect) && v.time_s !== undefined && v.status !== "na";
-        // Video rules can repeat (one VID_003 row per claim); story rule ids stay as they were.
+        // Keys stay unique if a video rule ever repeats; story rule ids are unique (one CLM_* row per category).
         const base = v.time_s !== undefined ? `${v.ruleId}@${v.time_s}` : v.ruleId;
         const n = seen.get(base) ?? 0;
         seen.set(base, n + 1);

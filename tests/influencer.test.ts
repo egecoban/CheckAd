@@ -32,7 +32,7 @@ function t(content: string, row: number, col = 0): StoryText {
 
 function ctx(texts: StoryText[], extra: Partial<StoryContext> = {}): StoryContext {
   return {
-    facts: { texts, brands_visible: [] },
+    facts: { texts, brands_visible: [], claims: [], visual_flags: [] },
     brandName: "Lumi Cosmetics",
     handle: "@lumicosmetics",
     caption: "",
@@ -192,7 +192,7 @@ describe("INF_004 readability and INF_005 UI overlap", () => {
 
   it("finds disclosure items, skipping negated ones and @mentions", () => {
     const texts = [item("Reklam değil", [100, 0, 130, 300]), item("@reklam", [200, 0, 230, 300]), big];
-    expect(imageDisclosureTexts({ texts, brands_visible: [] }, DISCLOSURE)).toEqual([big]);
+    expect(imageDisclosureTexts({ texts, brands_visible: [], claims: [], visual_flags: [] }, DISCLOSURE)).toEqual([big]);
   });
 
   it("is na without an image disclosure, and while contrast is not measured yet", () => {
@@ -259,7 +259,7 @@ describe("INF_004 readability and INF_005 UI overlap", () => {
 });
 
 describe("evaluateStory (with data/rules.json)", () => {
-  it("demo story: INF_001 and INF_002 fail, the rest not applicable", () => {
+  it("demo story: INF_001 and INF_002 fail, the rest not applicable, no risky claims", () => {
     const v = evaluateStory(ctx(DEMO_BAD));
     expect(v.map((x) => [x.ruleId, x.status])).toEqual([
       ["INF_001", "fail"],
@@ -268,7 +268,9 @@ describe("evaluateStory (with data/rules.json)", () => {
       ["INF_004", "na"],
       ["INF_005", "na"],
       ["INF_006", "na"],
+      ["CLM_000", "pass"],
     ]);
+    expect(v.at(-1)!.message).toBe("Görselde riskli ifade bulunmadı.");
     expect(v[0].message).toContain('"#işbirliği" bu ibarenin yerine geçmez');
     expect(v[0].precedentIds).toEqual(["RK374_INFLUENCER"]);
     expect(summarize(v).ok).toBe(false);

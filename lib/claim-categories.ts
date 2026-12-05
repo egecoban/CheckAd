@@ -1,19 +1,19 @@
 import data from "@/data/claim-categories.json";
-import type { RuleStatus } from "./types";
 
-/** Reels claim categories (data/claim-categories.json): Gemini picks one, the rules map it to a risk. */
+/**
+ * Risky-claim categories (data/claim-categories.json), shared by story and Reels. Gemini tags each claim
+ * with one id; the matching CLM_* rule in data/rules.json decides the status. `description` is the
+ * English wording shown to Gemini in the prompt.
+ */
 export type ClaimCategory = {
   id: string;
-  label: string;
-  risk: Extract<RuleStatus, "fail" | "warn" | "pass">;
+  description: string;
 };
 
 export const CLAIM_CATEGORIES = data as ClaimCategory[];
 export const CLAIM_CATEGORY_IDS = CLAIM_CATEGORIES.map((c) => c.id);
 
-const FALLBACK = CLAIM_CATEGORIES.find((c) => c.id === "other") ?? CLAIM_CATEGORIES.at(-1)!;
-
-/** The category with this id; unknown ids count as "other". */
-export function claimCategory(id: string): ClaimCategory {
-  return CLAIM_CATEGORIES.find((c) => c.id === id) ?? FALLBACK;
+/** Prompt lines listing the categories: `- "id": description`. */
+export function claimCategoryPromptList(indent = ""): string {
+  return CLAIM_CATEGORIES.map((c) => `${indent}- "${c.id}": ${c.description}`).join("\n");
 }

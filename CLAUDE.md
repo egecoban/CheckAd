@@ -32,6 +32,7 @@ işaretleyen, ilgili maddeyi ve gerçek bir Reklam Kurulu emsalini gösteren ve 
 **Gemini sadece gerçekleri çıkarır, kararı her zaman bizim deterministik kodumuz verir.**
 
 - Gemini: görseldeki/videodaki yazılar + konumları, söylenen cümleler + zamanları, fiyat/indirim değerleri, ürün görselinde öne çıkan bileşenler + içerik oranları.
+  Riskli ifadeleri yalnızca **kapalı bir kategori listesine** (`data/claim-categories.json`) göre etiketler; durumu, maddeyi ve mesajı kod verir (bkz. `docs/HIBRIT-IDDIA-KONTROLU.md`).
 - Kod (`lib/rules/*`): kuralları değerlendirir, ihlal üretir.
 - Piksel ölçümleri (kontrast, boyut, arayüz çakışması) tarayıcıda canvas ile yapılır, AI'a sorulmaz.
 - Kural metinleri, madde numaraları, eşikler ve emsaller koda gömülmez, `data/*.json`'da durur.
@@ -45,6 +46,7 @@ işaretleyen, ilgili maddeyi ve gerçek bir Reklam Kurulu emsalini gösteren ve 
 
 1. **Influencer story'si** (+ opsiyonel gönderi caption'ı). **Kahraman sahne.**
    Yükle → Analiz → Rapor (kırmızı kutular + ihlaller + emsal) → Düzelt (canvas ile etiket bindir) → Tekrar analiz → Yeşil
+   Görseldeki **riskli ifadeler** (kesin sonuç, tedavi, uzman atfı, bahis…) sarı kutuyla işaretlenir (CLM_*, hibrit kontrol). Etiket düzeltmesi iddiaları silmez.
 2. **Reels videosu** (15–30 sn)
    Yükle → Analiz → Video oynatıcı + zaman çizelgesi (ibare ne zaman görünüyor, riskli cümleler saniyesiyle) → işarete tıklayınca video o saniyeye atlar
 3. **PDF uyum raporu:** `window.print()` + print CSS. Sonuçlar + zaman damgası.
@@ -52,7 +54,8 @@ işaretleyen, ilgili maddeyi ve gerçek bir Reklam Kurulu emsalini gösteren ve 
 ### MVP'de YOK (dokunma; bazıları sadece vizyon slaydında)
 
 Giriş/hesap, veritabanı, Instagram/TikTok/Meta API, otomatik fiyat beslemesi okuma, ödeme ekranı/karanlık tasarım kontrolü,
-"Kurul kararı taslağı" üretimi, şüpheli yorum taraması, influencer uyum sicili, regülasyon radarı, arşiv ekranı.
+"Kurul kararı taslağı" üretimi, şüpheli yorum taraması, influencer uyum sicili, regülasyon radarı, arşiv ekranı,
+caption'da riskli ifade taraması (caption Gemini'ye gitmez), riskli ifadelerin otomatik düzeltilmesi.
 
 ### Vizyon (kodlanmayacak, sadece deck)
 
@@ -110,9 +113,11 @@ GEMINI_MODEL=
   gemini.ts                 → istemci, prompt'lar, responseSchema'lar (assetType başına)
   types.ts
   turkish.ts                → toLocaleLowerCase('tr-TR') normalizasyonu
-  rules/engine.ts
+  claim-categories.ts       → kategori listesi + prompt satırları (data/claim-categories.json'dan)
+  rules/engine.ts           → evaluateStory / evaluateReels, claimsConfig (CLM_* kuralları rules.json'dan)
   rules/influencer.ts       → INF_001–INF_006
-  rules/video.ts            → VID_001–VID_003
+  rules/video.ts            → VID_001–VID_003 (VID_003 = CLM_* kurallarını saniyeyle çalıştırır)
+  rules/claims.ts           → CLM_000 + CLM_* riskli ifadeler (story ve Reels ortak)
   rules/discount.ts         → DSC_001–DSC_004
   rules/product.ts          → PKG_001
   pixel.ts
@@ -122,7 +127,9 @@ GEMINI_MODEL=
   rules.json
   precedents.json
   ui-zones.json
-  claim-categories.json     → Reels iddia kategorileri ve risk seviyeleri
+  claim-categories.json     → riskli ifade kategorileri (id + Gemini'ye gösterilen İngilizce tanım); story ve Reels ortak
+  demo-facts.json           → örnek story'ler için kayıtlı Gemini çıktısı (demo modu)
+  demo-reels-facts.json     → örnek Reels için kayıtlı Gemini çıktısı (demo modu)
 /public/demo                → demo dosyaları (bkz. §11)
 /tests
 ```
@@ -142,10 +149,17 @@ Koordinatlar Gemini standardı: `box_2d = [ymin, xmin, ymax, xmax]`, 0–1000 no
 ```json
 {
   "texts": [{ "content": "#işbirliği", "box_2d": [880, 610, 905, 720], "kind": "hashtag" }],
-  "brands_visible": ["Lumi Cosmetics"]
+  "brands_visible": ["Lumi Cosmetics"],
+  "claims": [
+    { "quote": "İki haftada kırışıklıklarım tamamen yok oldu!", "box_2d": [246, 178, 318, 820], "category": "absolute_result" }
+  ],
+  "visual_flags": []
 }
 ```
 `kind`: `"hashtag" | "mention" | "disclosure" | "other"`. Prompt: TÜM okunabilir yazıları sıkı kutularla döndür, yorum yapma.
+`claims`: riskli iddia içeren her cümle (birden çok satıra yayılabilir; kutu bütün cümleyi sarar). `category` yalnızca `data/claim-categories.json`'daki id'lerden biri (şemada enum). Bir cümle eşleştiği her kategori için bir kez yer alabilir.
+`visual_flags`: şimdilik yalnızca `"gambling_ui"` (slot, casino, jackpot, bahis ekranı görünüyorsa).
+Parser eksik ya da bozuk `claims`/`visual_flags` için boş dizi döndürür, bilinmeyen kategoriyi atar (eski demo kayıtları bozulmaz).
 
 **reels**
 ```json
@@ -161,7 +175,7 @@ Koordinatlar Gemini standardı: `box_2d = [ymin, xmin, ymax, xmax]`, 0–1000 no
   ]
 }
 ```
-`category` sadece `data/claim-categories.json`'daki değerlerden biri olabilir (enum olarak şemaya verilir).
+`category` sadece `data/claim-categories.json`'daki değerlerden biri olabilir (enum olarak şemaya verilir); listede olmayan kategori atılır.
 
 **banner**
 ```json
@@ -206,6 +220,7 @@ type Violation = {
   box_2d?: [number, number, number, number];
   time_s?: number;                       // video ihlalleri için
   measured?: Record<string, number | string>;
+  quotes?: { quote: string; box_2d?: Box2D; time_s?: number }[];  // CLM_*: kategorideki bütün alıntılar
   precedentIds: string[];
 };
 ```
@@ -222,7 +237,16 @@ type Violation = {
 | INF_006 | influencer | Caption'da ibare "...devamı" kesiminden önce | Yön. m. 23/A-4(b) (kaydırmadan görülebilme) | `captionVisibleChars: 125` |
 | VID_001 | video | İbare videonun başında görünür | Yön. m. 23/A (ilk anda görülebilir olma) | `maxStartSec: 3`, `minVisibleSec: 3` |
 | VID_002 | video | Sesli ibare | Yön. m. 23/A-5 (yalnızca sesli paylaşımlarda zorunlu) | videoda `warn` |
-| VID_003 | video | Riskli iddialar | Yön. aldatıcı reklam hükümleri; akademik unvan hükmü | kategoriye göre `warn`/`fail` |
+| VID_003 | video | Riskli iddialar → CLM_* kurallarını saniyeyle çalıştırır (rules.json'da ayrı kaydı yok) | aşağıdaki CLM_* | |
+| CLM_000 | claims | Riskli ifadeler (özet; hiç iddia yoksa `pass`) | 6502 m. 61, Yön. m. 7, m. 7/5-g, m. 8/3, m. 27/3 | `maxQuotes: 3` |
+| CLM_GAMBLING | claims | Bahis/şans oyunu içeriği (`gambling` ya da `gambling_ui`) | Yön. m. 27/3 ⚠️ | `warn` |
+| CLM_TREATMENT | claims | Hastalık tedavi/önleme iddiası (`health_treatment`) | Yön. m. 7, m. 8/3 | `fail` |
+| CLM_EARNINGS | claims | Kolay ya da kesin kazanç vaadi (`guaranteed_earnings`) | 6502 m. 61, Yön. m. 7 | `warn` |
+| CLM_URGENCY | claims | Aciliyet ya da gizlilik baskısı (`false_urgency`) | Yön. m. 7 | `warn` |
+| CLM_RESULT | claims | Kesin ve hızlı sonuç iddiası (`absolute_result`) | Yön. m. 7 | `warn` |
+| CLM_EXPERT | claims | Doktor/uzman/akademik unvan atfı (`professional_endorsement`) | Yön. m. 7/5-g | `warn` |
+| CLM_NATURAL | claims | Mutlak doğallık/zararsızlık iddiası (`absolute_natural`) | Yön. m. 7 | `warn` |
+| CLM_TEST | claims | Test ya da kanıt iddiası (`unverified_test`) | Yön. m. 7 | `warn` |
 | DSC_001 | discount | Üzeri çizili fiyat = son 10 günün en düşük fiyatı | Yön. indirimli satış (1 Ağu 2026) | `lookbackDays: 10`, `priceTolerance: 1` |
 | DSC_002 | discount | İndirim oranı tutarlılığı | aynı | `percentTolerance: 1` |
 | DSC_003 | discount | Hayalet fiyat: üzeri çizili fiyat hiç uygulanmamış | aynı | `historyDays: 90`, `minDaysAtPrice: 1` |
@@ -233,19 +257,26 @@ Notlar (rules.json'a da yazılacak):
 - INF_004, INF_006 ve VID_001 eşikleri yönetmelikte sayısal değildir; **CheckAd yorumudur, ayarlanabilir.** (INF_006'daki 125 karakter Instagram'ın caption kesme davranışının yaklaşık değeridir.)
 - INF_002 kalıpları `rules.json`'da `acceptedPatterns` olarak durur (yönetmelik m. 23/A-3):
   `"@{handle} tarafından sağlandı"`, `"ürünleri bana gönderdiği için @{handle}"` + `"teşekkürler"`, `"@{handle} teşekkürler"`.
-- VID_003 iddiaların hukuka aykırı olduğuna karar vermez; "hukuki inceleme önerilir" uyarısı üretir.
+- CLM_* (ve VID_003) iddiaların hukuka aykırı olduğuna karar vermez; "hukuki inceleme önerilir" uyarısı üretir. Durum (`fail`/`warn`) **yalnızca** `params.status`'tan gelir; kategori ise `params.category`.
+- CLM_* kurallarında `precedentIds` boştur: bu kategoriler için doğrulanmış Reklam Kurulu kararı yok, **emsal uydurulmaz**. Hepsinde `_verify` notu var.
 - ⚠️ Madde numaraları ve metinler resmi metinden (RG 1 Temmuz 2026, sayı 33297) teyit edilecek.
 
 ### 6.5 `data/claim-categories.json`
 
+Story ve Reels için **tek kategori kaynağı**. Gemini şemasındaki enum ve prompt'taki kategori listesi bu dosyadan üretilir.
+`risk` alanı yoktur: her kategorinin durumu, ona bağlı CLM_* kuralının `params.status` değeridir (§6.4). "Diğer" kategorisi yoktur;
+Gemini yalnızca listedeki riskli iddiaları döndürür.
+
 ```json
 [
-  { "id": "health_treatment", "label": "Hastalık tedavi/önleme iddiası", "risk": "fail" },
-  { "id": "absolute_result", "label": "Kesin ve hızlı sonuç iddiası", "risk": "warn" },
-  { "id": "professional_endorsement", "label": "Doktor/uzman/akademik unvan atfı", "risk": "warn" },
-  { "id": "absolute_natural", "label": "\"%100 doğal\", \"tamamen zararsız\" gibi mutlak ifadeler", "risk": "warn" },
-  { "id": "unverified_test", "label": "\"Klinik olarak kanıtlanmış\" gibi ispat gerektiren iddialar", "risk": "warn" },
-  { "id": "other", "label": "Diğer", "risk": "pass" }
+  { "id": "gambling", "description": "promotes betting, casino, slots or jackpots" },
+  { "id": "health_treatment", "description": "claims to treat, cure or prevent a disease or medical condition" },
+  { "id": "guaranteed_earnings", "description": "promises easy, certain or fast money (\"parayı katladım\", \"garantili kazanç\")" },
+  { "id": "false_urgency", "description": "pressure to act immediately or secrecy (\"hemen girin\", \"kimse bilmezken\", \"son saatler\")" },
+  { "id": "absolute_result", "description": "certain, complete or very fast results (\"tamamen yok oldu\", \"2 günde\")" },
+  { "id": "professional_endorsement", "description": "a doctor, dermatologist, expert, academic title or clinic recommends it" },
+  { "id": "absolute_natural", "description": "absolute purity or safety (\"%100 doğal\", \"kimyasal içermez\", \"tamamen zararsız\")" },
+  { "id": "unverified_test", "description": "claims of tests or proof (\"klinik olarak kanıtlanmış\", \"dermatolojik test edildi\")" }
 ]
 ```
 
@@ -333,7 +364,12 @@ Tüm metin karşılaştırmaları `toLocaleLowerCase('tr-TR')` ile.
 - **INF_006:** Yalnızca caption doluysa çalışır. Caption'daki ilk disclosure kelimesinin **bittiği** karakter indeksi `> captionVisibleChars` → `fail` ("'Reklam' ibaresi '...devamı' kesiminden sonra kalıyor; kullanıcı görmeden geçebilir"). Caption'da disclosure hiç yoksa INF_006 çalışmaz (INF_001 zaten `fail`).
 - **VID_001:** İlk disclosure `start_s > maxStartSec` ise veya ekranda kalma süresi `< minVisibleSec` ise → `fail`. Ekrandaki disclosure kutusu için INF_004/INF_005 de çalıştırılır (`instagram_reels` bölgeleri; kontrast ölçümü `start_s` anındaki video karesinden).
 - **VID_002:** `spoken_disclosure.present = false` → `warn` ("Yalnızca sesli paylaşımlarda zorunludur; videoda da önerilir").
-- **VID_003:** Her `claim` için kategori riskine göre `warn`/`fail`, `time_s = t`.
+- **VID_003:** Söylenen `claims` CLM_* kurallarıyla değerlendirilir (aşağıda); satır kutu yerine saniyeyi gösterir (`time_s` = kategorideki ilk iddianın `t` değeri), alıntılar saniyeleriyle listelenir ("0:07'deki “…”"). Zaman çizelgesinde işaret ve düzeltme önerisi iddia başına birer tane.
+- **CLM_* (riskli ifadeler, story + Reels ortak, `lib/rules/claims.ts`):**
+  - Her kategori için **en fazla bir** satır (UI satırları `ruleId` ile anahtarlıyor). Aynı kategorideki alıntılar birleşir: en fazla 3 alıntı, kalanı "ve N ifade daha". Story'de satır ilk alıntının kutusunu (okuma sırası), Reels'te ilk alıntının saniyesini gösterir.
+  - `visual_flags` içinde `gambling_ui` varsa ve `gambling` alıntısı yoksa kutusuz bir CLM_GAMBLING satırı ("Görselde şans oyunu/bahis arayüzü var. …").
+  - Hiç riskli ifade yoksa tek satır: **CLM_000 `pass`** ("Görselde riskli ifade bulunmadı." / Reels'te "Videoda …").
+  - Story'de CLM satırları INF satırlarının ardına eklenir; kontrol listesinde yalnızca CLM_000 "Riskli ifadeler" görünür.
 - **DSC_001:** `refPrice = min(price)` aralık `[start - 10g, start - 1g]`. `|strikethrough - refPrice| > priceTolerance` → `fail`.
 - **DSC_002:** `realPct = round((refPrice - sale) / refPrice * 100)`. `|claimed - realPct| > percentTolerance` → `fail`.
 - **DSC_003:** Son 90 günde fiyatın `strikethrough_price`'a (±1 TL) eşit olduğu gün sayısı `< minDaysAtPrice` → `fail` ("Üzeri çizili fiyat son 90 günde hiç uygulanmamış").
@@ -351,8 +387,9 @@ Videoda: `<video>` elementini ilgili saniyeye sarıp karesi canvas'a çizilir, a
 ## 9. Düzeltme (`lib/fix.ts`)
 
 - **Story:** Canvas'ta güvenli konuma (varsayılan x=4%, y=13%) "Reklam · {Marka Adı}" etiketi (ör. "Reklam · Lumi Cosmetics"; çıplak `@handle` INF_002'de `warn` verdiği için kullanılmaz): beyaz yazı, yarı opak siyah yuvarlak arka plan (kontrast ≥ 7:1), yükseklik ≥ %3. Yeni PNG **gerçekten tekrar `/api/analyze`'a gönderilir**, yeşil olmalı.
+  Düzeltme butonu yalnızca INF ihlali/riski varken görünür. Etiket riskli ifadeleri silmez: iddia varsa düzeltme sonrası "Yayından önce gözden geçirin" kalır (beklenen davranış); düzeltilmiş görsel yine indirilebilir.
 - **Caption:** Başa "Reklam · @{marka} tarafından sağlandı." eklenir, diğer etiketler sonra gelir.
-- **Reels:** Video düzenlenmez. Her ihlal için öneri: "İlk 3 saniyede 'Reklam · @marka' etiketi ekleyin", "0:07'deki cümleyi kesin/yeniden çekin".
+- **Reels:** Video düzenlenmez. Her ihlal için öneri: "İlk 3 saniyede 'Reklam · @marka' etiketi ekleyin"; her riskli iddia için ayrı öneri: "0:07'deki “…” cümlesini kesin veya yeniden çekin" (CLM_000 `fix_video` şablonu).
 - **Banner:** Görsel değişmez. Öneri kartı: `refPrice`, `realPct`, önerilen başlık metni.
 - **Ürün görseli:** Öneri metni (ör. "Ana bileşeni görselde eşit ağırlıkta gösterin veya oranları ön yüzde belirtin").
 
@@ -370,6 +407,11 @@ Videoda: `<video>` elementini ilgili saniyeye sarıp karesi canvas'a çizilir, a
 Kurgusal marka **Lumi Cosmetics**, kurgusal hesap **@demo_icerik**. Gerçek marka/kişi kullanılmaz.
 
 - `story-bad.png` (1080×1920): sağ altta yanıt alanında küçük, düşük kontrastlı "#işbirliği". "Reklam/Tanıtım" yok, marka adı yok.
+  Ekibin gerçek görseli gelene kadar `scripts/make-test-story.mjs` ile üretilen yer tutucular kullanılıyor ("Örnek story ile dene" = `story-test.png`):
+  - `story-test.png`: yukarıdaki kötü örnek → INF_001/002 fail, CLM_000 pass ("Yayına hazır değil · 2 ihlal").
+  - `story-test-reklam.png`: aynı yerde "#reklam" → INF_004/005 fail. `story-test-fixed.png`: düzeltilmiş hal → yeşil.
+  - `story-test-iddia.png`: üstte doğru "Reklam · Lumi Cosmetics" ibaresi; "İki haftada kırışıklıklarım tamamen yok oldu!", "Dermatoloğum önerdi", "%100 doğal" → yalnızca CLM_RESULT, CLM_EXPERT, CLM_NATURAL `warn` ("Yayından önce gözden geçirin · 3 riskli").
+  - Kayıtlı Gemini çıktıları `data/demo-facts.json`'da (`node scripts/record-demo-facts.mjs http://localhost:3000 <dosya>`). Demo modunda `public/demo`'dan elle yüklenen örnek de dosya adıyla kaydını bulur.
 - `reels-bad.mp4` (≤ 30 sn, ekip çeker): "#işbirliği" ancak 18. saniyede ve sağ alt köşede; 0:07'de "iki haftada kırışıklıklarım tamamen yok oldu", 0:14'te "dermatoloğum önerdi". Sesli ibare yok.
 - `banner-bad.png`: "%75 İNDİRİM", üzeri çizili "1.999 TL", "499 TL".
 - `prices.csv` (`date,price`, `YYYY-MM-DD`): kampanya başlangıcı `2026-11-20`, 90+ gün. Fiyat 899–999 arasında dalgalanır, **1.999 hiç uygulanmaz**, `2026-11-10`–`2026-11-19` en düşük **899**.
@@ -394,6 +436,7 @@ Kurgusal marka **Lumi Cosmetics**, kurgusal hesap **@demo_icerik**. Gerçek mark
 - **M4:** Story düzeltme + tekrar analiz → yeşil (demo modunda yedekli).
 - **M5:** Reels: video Facts + VID_001–003 + `VideoTimeline`. **Önce zaman damgası hassasiyetini test et.**
 - **M6:** `/report`, UI cilası, README.
+- **M7 (5 Aralık 2026):** Hibrit riskli ifade kontrolü: story görselinde ve Reels'te CLM_* kuralları (karar: `docs/HIBRIT-IDDIA-KONTROLU.md`).
 
 ## 14. Kurallar (Claude Code için)
 
@@ -409,3 +452,4 @@ Kurgusal marka **Lumi Cosmetics**, kurgusal hesap **@demo_icerik**. Gerçek mark
 ## 15. Mevzuat hafızası
 
 Mevzuat, madde numaraları ve doğrulanmış emsaller: `docs/MEVZUAT.md`. Kural dayanağı yazarken önce oraya bak; ⚠️ işaretli bilgileri sunumda kullanma.
+Riskli ifade kontrolünün kararı, kategori tablosu ve sınırları: `docs/HIBRIT-IDDIA-KONTROLU.md`.

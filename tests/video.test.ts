@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { CLAIM_CATEGORIES } from "@/lib/claim-categories";
 import { reelsSuggestions } from "@/lib/fix";
 import { boxKey } from "@/lib/pixel";
 import { reelsTimeline } from "@/lib/reels-view";
-import { evaluateReels, summarize } from "@/lib/rules/engine";
+import { claimsConfig, evaluateReels, summarize } from "@/lib/rules/engine";
 import {
   clock,
   clockAt,
@@ -185,46 +184,50 @@ describe("VID_002", () => {
   });
 });
 
-describe("VID_003", () => {
-  it("gives one row per risky claim at its category's risk (demo video)", () => {
-    const rows = vid003(DEMO, CLAIM_CATEGORIES);
-    expect(rows.map((r) => [r.status, r.time_s, r.measured?.category])).toEqual([
-      ["warn", 7.2, "absolute_result"],
-      ["warn", 14, "professional_endorsement"],
+describe("VID_003 (shared CLM_* rules, pointing at seconds)", () => {
+  const cfg = claimsConfig();
+
+  it("gives one row per category at the rule's status, quotes with their seconds (demo video)", () => {
+    const rows = vid003(DEMO, cfg);
+    expect(rows.map((r) => [r.ruleId, r.status, r.time_s])).toEqual([
+      ["CLM_RESULT", "warn", 7.2],
+      ["CLM_EXPERT", "warn", 14],
     ]);
-    expect(rows[0].title).toBe("Kesin ve hızlı sonuç iddiası");
-    expect(rows[0].parts[0]).toEqual({
-      key: "warn",
-      params: { at: "0:07'de", quote: DEMO_CLAIMS[0].quote, label: "Kesin ve hızlı sonuç iddiası" },
-    });
+    expect(rows[0].parts).toEqual([
+      { key: "found", params: { quotes: "0:07'deki “iki haftada kırışıklıklarım tamamen yok oldu”" } },
+    ]);
+    expect(rows[0].quotes).toEqual([{ quote: DEMO_CLAIMS[0].quote, time_s: 7.2 }]);
+    expect(rows[0].box_2d).toBeUndefined();
   });
 
   it("fails health claims", () => {
-    const rows = vid003(ctx({ claims: [{ t: 3, quote: "egzamayı tedavi ediyor", category: "health_treatment" }] }), CLAIM_CATEGORIES);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].status).toBe("fail");
+    const rows = vid003(ctx({ claims: [{ t: 3, quote: "egzamayı tedavi ediyor", category: "health_treatment" }] }), cfg);
+    expect(rows.map((r) => [r.ruleId, r.status])).toEqual([["CLM_TREATMENT", "fail"]]);
   });
 
-  it("does not list claims that are not risky, nor unknown categories", () => {
+  it("ignores unknown categories; with nothing left, one CLM_000 pass worded for a video", () => {
+    const rows = vid003(ctx({ claims: [{ t: 4, quote: "?", category: "made_up" }] }), cfg);
+    expect(rows).toEqual([{ ruleId: "CLM_000", status: "pass", parts: [{ key: "pass_video" }] }]);
+  });
+
+  it("joins a category's claims in video order; the row starts at the first one", () => {
     const rows = vid003(
       ctx({
         claims: [
-          { t: 2, quote: "kokusu çok güzel", category: "other" },
-          { t: 4, quote: "?", category: "made_up" },
+          { t: 12, quote: "2 günde geçti", category: "absolute_result" },
+          { t: 3, quote: "tamamen yok oldu", category: "absolute_result" },
         ],
       }),
-      CLAIM_CATEGORIES,
+      cfg,
     );
-    expect(rows).toEqual([{ ruleId: "VID_003", status: "pass", parts: [{ key: "pass" }] }]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].time_s).toBe(3);
+    expect(rows[0].parts[0].params?.quotes).toBe("0:03'teki “tamamen yok oldu” ve 0:12'deki “2 günde geçti”");
+    expect(rows[0].quotes?.map((q) => q.time_s)).toEqual([3, 12]);
   });
 
-  it("sorts rows by time", () => {
-    const rows = vid003(ctx({ claims: [...DEMO_CLAIMS].reverse() }), CLAIM_CATEGORIES);
-    expect(rows.map((r) => r.time_s)).toEqual([7.2, 14]);
-  });
-
-  it("takes risk levels from the categories data", () => {
-    const strict = CLAIM_CATEGORIES.map((c) => (c.id === "absolute_result" ? { ...c, risk: "fail" as const } : c));
+  it("takes the status from the rule config (data/rules.json params.status)", () => {
+    const strict = { ...cfg, rules: cfg.rules.map((r) => (r.category === "absolute_result" ? { ...r, status: "fail" as const } : r)) };
     expect(vid003(DEMO, strict)[0].status).toBe("fail");
   });
 });
@@ -250,14 +253,15 @@ describe("evaluateReels", () => {
 
     expect(by("VID_002")[0].status).toBe("warn");
 
-    const claims = by("VID_003");
-    expect(claims.map((v) => [v.status, v.time_s, v.title])).toEqual([
-      ["warn", 7.2, "Kesin ve hızlı sonuç iddiası"],
-      ["warn", 14, "Doktor/uzman/akademik unvan atfı"],
+    const claims = vs.filter((v) => v.ruleId.startsWith("CLM_"));
+    expect(claims.map((v) => [v.ruleId, v.status, v.time_s, v.title])).toEqual([
+      ["CLM_RESULT", "warn", 7.2, "Kesin ve hızlı sonuç iddiası"],
+      ["CLM_EXPERT", "warn", 14, "Doktor/uzman/akademik unvan atfı"],
     ]);
     expect(claims[0].message).toBe(
-      "0:07'de: \"iki haftada kırışıklıklarım tamamen yok oldu\". Bu tür bir iddianın ispatlanabilir olması gerekir; hukuki inceleme önerilir.",
+      "0:07'deki “iki haftada kırışıklıklarım tamamen yok oldu” kesin sonuç iddiası içeriyor. Kanıtlanamıyorsa aldatıcı reklam sayılabilir; hukuki inceleme önerilir.",
     );
+    expect(claims[0].precedentIds).toEqual([]);
 
     const s = summarize(vs);
     expect(s.count).toEqual({ fail: 1, warn: 3, pass: 0, na: 2 });
@@ -302,8 +306,9 @@ describe("evaluateReels", () => {
       ["INF_004", "pass"],
       ["INF_005", "pass"],
       ["VID_002", "pass"],
-      ["VID_003", "pass"],
+      ["CLM_000", "pass"],
     ]);
+    expect(vs.at(-1)!.message).toBe("Videoda riskli ifade bulunmadı.");
   });
 });
 
@@ -313,13 +318,30 @@ describe("reelsSuggestions", () => {
     expect(s.map((x) => [x.ruleId, x.time_s])).toEqual([
       ["VID_001", 0],
       ["VID_002", undefined],
-      ["VID_003", 7.2],
-      ["VID_003", 14],
+      ["CLM_RESULT", 7.2],
+      ["CLM_EXPERT", 14],
     ]);
     expect(s[0].text).toBe("İlk 3 saniyede “Reklam · Lumi Cosmetics” etiketini ekleyin ve en az 3 saniye ekranda tutun.");
     expect(s[1].text).toBe("Videonun başında sesli olarak “Lumi Cosmetics hakkında reklam içerir.” deyin.");
     expect(s[2].text).toBe("0:07'deki “iki haftada kırışıklıklarım tamamen yok oldu” cümlesini kesin veya yeniden çekin.");
     expect(s[3].text).toBe("0:14'teki “dermatoloğum önerdi” cümlesini kesin veya yeniden çekin.");
+  });
+
+  it("gives one suggestion per quote when a category has several, in video order", () => {
+    const c = ctx({
+      claims: [
+        { t: 12, quote: "2 günde geçti", category: "absolute_result" },
+        { t: 3, quote: "tamamen yok oldu", category: "absolute_result" },
+        { t: 7, quote: "dermatoloğum önerdi", category: "professional_endorsement" },
+      ],
+    });
+    const s = reelsSuggestions(evaluateReels(c), "Lumi Cosmetics", "lumicosmetics").filter((x) => x.ruleId.startsWith("CLM_"));
+    expect(s.map((x) => [x.ruleId, x.time_s])).toEqual([
+      ["CLM_RESULT", 3],
+      ["CLM_EXPERT", 7],
+      ["CLM_RESULT", 12],
+    ]);
+    expect(s[0].text).toBe("0:03'teki “tamamen yok oldu” cümlesini kesin veya yeniden çekin.");
   });
 
   it("names the UI zone to move the disclosure out of", () => {
@@ -348,6 +370,20 @@ describe("reelsTimeline", () => {
       [14, "warn", "Doktor/uzman/akademik unvan atfı"],
     ]);
     expect(collisionZone).toBeNull();
+  });
+
+  it("one marker per quote, even when a category has several", () => {
+    const c = ctx({
+      claims: [
+        { t: 3, quote: "tamamen yok oldu", category: "absolute_result" },
+        { t: 12, quote: "2 günde geçti", category: "absolute_result" },
+      ],
+    });
+    const { markers } = reelsTimeline(c.facts, evaluateReels(c));
+    expect(markers.map((m) => [m.t, m.tone, m.quote])).toEqual([
+      [3, "warn", "tamamen yok oldu"],
+      [12, "warn", "2 günde geçti"],
+    ]);
   });
 
   it("a late disclosure under the UI names both problems and tints the zone", () => {

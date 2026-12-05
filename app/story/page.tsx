@@ -46,9 +46,12 @@ import { cn } from "@/lib/utils";
 type Prepared = Awaited<ReturnType<typeof resizeImage>>;
 
 const DEMO_SAMPLE = "story-test.png";
+/** Recordings made before risky claims existed have no claims/visual_flags. */
+type RecordedStoryFacts = Omit<StoryFacts, "claims" | "visual_flags"> &
+  Partial<Pick<StoryFacts, "claims" | "visual_flags">>;
 const DEMO_FACTS = demoFacts as unknown as Record<
   string,
-  StoryFacts | undefined
+  RecordedStoryFacts | undefined
 >;
 
 /** A checked image and what was read from it; kept as "Önce" when a fix is applied. */
@@ -61,6 +64,17 @@ type Snapshot = {
   caption: string;
 };
 
+/** A recorded sample's facts, with empty claim lists for older recordings. */
+function recordedSample(name: string): StoryFacts | null {
+  const rec = DEMO_FACTS[name];
+  if (!rec?.texts) return null;
+  return {
+    ...rec,
+    claims: rec.claims ?? [],
+    visual_flags: rec.visual_flags ?? [],
+  };
+}
+
 /**
  * Demo mode (spec §0): facts recorded from Gemini for the sample stories (data/demo-facts.json).
  * A fixed sample reuses its parent's facts plus the label CheckAd drew.
@@ -71,12 +85,20 @@ function recordedFacts(
 ): StoryFacts | null {
   if (!source) return null;
   if (source.startsWith("fixed:")) {
-    const parent = DEMO_FACTS[source.slice("fixed:".length)];
+    const parent = recordedSample(source.slice("fixed:".length));
     return parent && label
       ? { ...parent, texts: [label, ...parent.texts] }
       : null;
   }
-  return DEMO_FACTS[source] ?? null;
+  return recordedSample(source);
+}
+
+/** Problems the "add label" fix can solve (INF_*); risky claims (CLM_*) need an edit by a person. */
+function labelFixable(v: Violation) {
+  return (
+    (v.status === "fail" || v.status === "warn") &&
+    getRule(v.ruleId).package === "influencer"
+  );
 }
 const CAPTION_VISIBLE = getRule("INF_006").params.captionVisibleChars as number;
 const STORY_ZONES = uiZones.instagram_story as Zone[];
@@ -147,7 +169,8 @@ export default function StoryPage() {
       if (image) URL.revokeObjectURL(image.url);
       clearChecks();
       setImage(prepared);
-      setSource(sample);
+      // A sample picked from public/demo by hand also gets its recorded facts in demo mode.
+      setSource(sample ?? (recordedSample(file.name) ? file.name : null));
     } catch {
       setError("Görsel açılamadı. PNG, JPEG veya WebP bir dosya deneyin.");
     } finally {
@@ -389,7 +412,8 @@ export default function StoryPage() {
   );
   const busy = loading || fixing || demoLoading || preparing;
   const isFixed = source?.startsWith("fixed:") || before !== null;
-  const canFix = !viewing && !isFixed && !!summary && !summary.ok && !busy;
+  const labelProblems = !!summary?.sorted.some(labelFixable);
+  const canFix = !viewing && !isFixed && labelProblems && !busy;
   const labelText = disclosureLabelText(brandName, handle);
 
   const annotations = summary ? groupAnnotations(summary.sorted) : [];
@@ -598,7 +622,7 @@ export default function StoryPage() {
                   : undefined
               }
               download={
-                isFixed && !viewing && summary?.ok && image
+                isFixed && !viewing && summary && !labelProblems && image
                   ? { url: image.url, name: "story-duzeltilmis.png" }
                   : undefined
               }

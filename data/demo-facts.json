@@ -33,7 +33,9 @@
         "kind": "hashtag"
       }
     ],
-    "brands_visible": []
+    "brands_visible": [],
+    "claims": [],
+    "visual_flags": []
   },
   "story-test-fixed.png": {
     "texts": [
@@ -80,7 +82,9 @@
     ],
     "brands_visible": [
       "Lumi Cosmetics"
-    ]
+    ],
+    "claims": [],
+    "visual_flags": []
   },
   "story-test-reklam.png": {
     "texts": [
@@ -115,9 +119,111 @@
         "kind": "hashtag"
       }
     ],
-    "brands_visible": []
+    "brands_visible": [],
+    "claims": [],
+    "visual_flags": []
   },
   "_derived": {
     "story-test-reklam.png": "Kota dolduğu için story-test.png kaydından türetildi (aynı görsel, etiket '#reklam'). Kota yenilenince: node scripts/record-demo-facts.mjs http://localhost:3000 story-test-reklam.png"
+  },
+  "story-test-iddia.png": {
+    "texts": [
+      {
+        "content": "Reklam",
+        "box_2d": [
+          133,
+          76,
+          154,
+          233
+        ],
+        "kind": "disclosure"
+      },
+      {
+        "content": "· Lumi Cosmetics",
+        "box_2d": [
+          133,
+          245,
+          154,
+          613
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "İki haftada kırışıklıklarım",
+        "box_2d": [
+          246,
+          178,
+          277,
+          820
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "tamamen yok oldu!",
+        "box_2d": [
+          287,
+          246,
+          318,
+          752
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Dermatoloğum önerdi",
+        "box_2d": [
+          697,
+          260,
+          725,
+          739
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "%100 doğal",
+        "box_2d": [
+          807,
+          347,
+          837,
+          652
+        ],
+        "kind": "other"
+      }
+    ],
+    "brands_visible": [
+      "Lumi Cosmetics"
+    ],
+    "claims": [
+      {
+        "quote": "İki haftada kırışıklıklarım tamamen yok oldu!",
+        "box_2d": [
+          246,
+          178,
+          318,
+          820
+        ],
+        "category": "absolute_result"
+      },
+      {
+        "quote": "Dermatoloğum önerdi",
+        "box_2d": [
+          697,
+          260,
+          725,
+          739
+        ],
+        "category": "professional_endorsement"
+      },
+      {
+        "quote": "%100 doğal",
+        "box_2d": [
+          807,
+          347,
+          837,
+          652
+        ],
+        "category": "absolute_natural"
+      }
+    ],
+    "visual_flags": []
   }
 }

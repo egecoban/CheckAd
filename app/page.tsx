@@ -186,7 +186,9 @@ export default function Home() {
             Her madde Ticari Reklam Yönetmeliği m. 23/A’ya dayanır.
           </SectionHead>
           <ul className="grid grid-cols-3 gap-5">
-            {STORY_RULE_IDS.map((id) => {
+            {STORY_RULE_IDS.filter(
+              (id) => getRule(id).package === "influencer",
+            ).map((id) => {
               const rule = getRule(id);
               const look = RULE_LOOK[id];
               return (

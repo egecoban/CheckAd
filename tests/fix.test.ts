@@ -61,7 +61,7 @@ describe("fixed story passes every image rule (demo-mode facts)", () => {
     ];
     expect(label.box_2d[0]).toBeGreaterThan(110); // below Instagram's top bar
     const v = evaluateStory({
-      facts: { texts: [label, ...bad], brands_visible: [] },
+      facts: { texts: [label, ...bad], brands_visible: [], claims: [], visual_flags: [] },
       brandName: "Lumi Cosmetics",
       handle: "lumicosmetics",
       caption: "",

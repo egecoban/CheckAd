@@ -1,6 +1,6 @@
 import { boxKey, heightRatio, worstOverlap, type Zone } from "../pixel";
 import { foldTr, normalizeHandle, tokenize, type Token } from "../turkish";
-import type { Box2D, RuleStatus, StoryFacts, StoryText } from "../types";
+import type { Box2D, ClaimQuote, RuleStatus, StoryFacts, StoryText } from "../types";
 
 /**
  * Influencer rules (spec §7). Pure functions: facts + user input in, outcome out.
@@ -34,9 +34,11 @@ export type RuleOutcome = {
   box_2d?: Box2D;
   /** Video rules: the second the finding refers to. */
   time_s?: number;
-  /** Overrides the rule title (e.g. one VID_003 row per claim). */
+  /** Overrides the rule title. */
   title?: string;
   measured?: Record<string, number | string>;
+  /** Risky-claim rules: every quote of the category. */
+  quotes?: ClaimQuote[];
 };
 
 /** What counts as a disclosure word (data/rules.json → INF_001.params). */

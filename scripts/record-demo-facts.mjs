@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const base = process.argv[2] ?? "http://localhost:3000";
-const samples = process.argv.slice(3).length ? process.argv.slice(3) : ["story-test.png", "story-test-reklam.png", "story-test-fixed.png"];
+const samples = process.argv.slice(3).length ? process.argv.slice(3) : ["story-test.png", "story-test-reklam.png", "story-test-fixed.png", "story-test-iddia.png"];
 const FILE = "data/demo-facts.json";
 // Keeps earlier recordings, so a quota error halfway does not lose them.
 const out = existsSync(FILE) ? JSON.parse(readFileSync(FILE, "utf8")) : {};

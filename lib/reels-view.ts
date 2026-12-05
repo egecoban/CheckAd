@@ -92,14 +92,12 @@ export function reelsTimeline(facts: ReelsFacts, violations: Violation[]) {
   const markers: TimelineMarker[] = [];
   for (const v of violations) {
     if (v.time_s === undefined) continue;
-    if (v.ruleId === "VID_003" && (v.status === "fail" || v.status === "warn")) {
-      markers.push({
-        id: `c-${v.time_s}-${v.measured?.category}`,
-        t: v.time_s,
-        tone: v.status,
-        label: v.title,
-        quote: typeof v.measured?.quote === "string" ? v.measured.quote : undefined,
-      });
+    // Risky claims (CLM_*): one row per category, one marker per quote.
+    if (getRule(v.ruleId).package === "claims" && (v.status === "fail" || v.status === "warn")) {
+      for (const q of v.quotes ?? []) {
+        if (q.time_s === undefined) continue;
+        markers.push({ id: `c-${q.time_s}-${v.ruleId}`, t: q.time_s, tone: v.status, label: v.title, quote: q.quote });
+      }
     }
     if (v.ruleId === "VID_002" && v.status === "pass") {
       markers.push({
