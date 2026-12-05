@@ -59,8 +59,8 @@ export function AnnotatedImage({
   src: string;
   alt: string;
   annotations: Annotation[];
-  /** Annotation to emphasize (e.g. the hovered violation); the others fade. */
-  activeId?: string | null;
+  /** Annotation(s) to emphasize (e.g. every box of the hovered violation); the others fade. */
+  activeId?: string | string[] | null;
   className?: string;
   imgClassName?: string;
   /** Other text on the image (all boxes Gemini read): chips avoid covering it. */
@@ -134,8 +134,8 @@ export function AnnotatedImage({
       />
       {children}
       {annotations.map((a, i) => {
-        const dimmed = activeId != null && activeId !== a.id;
-        const active = activeId === a.id;
+        const active = Array.isArray(activeId) ? activeId.includes(a.id) : activeId === a.id;
+        const dimmed = activeId != null && (!Array.isArray(activeId) || activeId.length > 0) && !active;
         const place = placements?.[i];
         const delay = `${120 + i * 90}ms`;
         return (

@@ -29,7 +29,7 @@ export function StoryPreview({
 }: {
   src: string | null;
   annotations: Annotation[];
-  activeId: string | null;
+  activeId: string | string[] | null;
   scanning: boolean;
   disabled: boolean;
   onFile: (file: File | undefined) => void;

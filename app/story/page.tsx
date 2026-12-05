@@ -26,7 +26,7 @@ import { failPrecedents, precedentsFor, type Precedent } from "@/lib/precedents"
 import { getRule } from "@/lib/rules/config";
 import { reportId, type ReportCheck } from "@/lib/report";
 import { imageToDataUrl, saveReport } from "@/lib/report-store";
-import { groupAnnotations, verdict } from "@/lib/story-view";
+import { groupAnnotations, verdict, violationBoxes } from "@/lib/story-view";
 import { evaluateStory, STORY_RULE_IDS, summarize } from "@/lib/rules/engine";
 import demoFacts from "@/data/demo-facts.json";
 import { disclosureLabelText, fixCaption, labelAsFact, textObstacles } from "@/lib/fix";
@@ -441,8 +441,7 @@ export default function StoryPage() {
 
   const annotations = summary ? groupAnnotations(summary.sorted) : [];
   const hovered = summary?.sorted.find((v) => v.ruleId === activeId);
-  const activeBox =
-    hovered?.box_2d && hovered.status !== "na" ? boxKey(hovered.box_2d) : null;
+  const activeBox = hovered ? violationBoxes(hovered).map(boxKey) : null;
   const collision = summary?.sorted.find(
     (v) => v.ruleId === "INF_005" && v.status === "fail",
   );

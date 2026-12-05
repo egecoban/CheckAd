@@ -5,7 +5,7 @@ import rulesData from "@/data/rules.json";
 import { boxKey } from "@/lib/pixel";
 import { claimOutcomes, type ClaimItem } from "@/lib/rules/claims";
 import { claimsConfig, evaluateStory, storyClaimOutcomes, summarize } from "@/lib/rules/engine";
-import { groupAnnotations, verdict } from "@/lib/story-view";
+import { groupAnnotations, verdict, violationBoxes } from "@/lib/story-view";
 import type { Box2D, StoryClaim, StoryFacts, StoryText, VisualFlag } from "@/lib/types";
 
 const CFG = { ...claimsConfig(), formatQuote: (i: ClaimItem) => `“${i.quote}”`, passKey: "pass" };
@@ -198,5 +198,20 @@ describe("demo stories (data/demo-facts.json)", () => {
     const warnBoxes = groupAnnotations(s.sorted).filter((a) => a.tone === "warn");
     expect(warnBoxes.map((a) => a.label)).toEqual(["Kesin sonuç", "Uzman atfı", "Mutlak doğallık"]);
     for (const x of v) expect(x.message).not.toMatch(/\{\w+\}/);
+  });
+});
+
+describe("every quote of a claim row gets a box (2026-12-05)", () => {
+  it("two 'kesin sonuç' sentences: one row, two boxes with the same label", () => {
+    const v = evaluateStory({
+      facts: facts([claim("3 günde yok etti", "absolute_result", 200), claim("15 yaş gençleştiriyor", "absolute_result", 600)]),
+      brandName: "Lumi Cosmetics",
+      handle: "",
+      caption: "",
+    });
+    expect(v.filter((x) => x.ruleId === "CLM_RESULT")).toHaveLength(1);
+    const result = groupAnnotations(summarize(v).sorted).filter((a) => a.label === "Kesin sonuç");
+    expect(result.map((a) => a.id)).toEqual([boxKey(box(200)), boxKey(box(600))]);
+    expect(violationBoxes(v.find((x) => x.ruleId === "CLM_RESULT")!).map(boxKey)).toEqual([boxKey(box(200)), boxKey(box(600))]);
   });
 });
