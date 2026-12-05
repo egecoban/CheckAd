@@ -24,8 +24,8 @@ import { getRule } from "@/lib/rules/config";
 import { STORY_RULE_IDS } from "@/lib/rules/engine";
 import { cn } from "@/lib/utils";
 
-// Box of the tiny "#işbirliği" tag in the sample story (public/demo/story-test.png).
-const SAMPLE_TAG_BOX: [number, number, number, number] = [886, 826, 911, 966];
+// Box of the "#İŞBİRLİĞİ" tag in the homepage story (public/demo/home-story.jpg), measured from its pixels.
+const SAMPLE_TAG_BOX: [number, number, number, number] = [869, 556, 947, 978];
 
 const [precedent] = precedentsFor(["RK374_INFLUENCER"]);
 const precedentDate = new Intl.DateTimeFormat("tr-TR", {
@@ -313,7 +313,7 @@ function ProductShot() {
       <div className="animate-rise" style={delay(120)}>
         <IPhoneFrame>
           <AnnotatedImage
-            src="/demo/story-test.png"
+            src="/demo/home-story.jpg"
             alt=""
             className="w-full"
             imgClassName="w-full rounded-[calc(var(--fh)*0.012)]"
@@ -333,7 +333,7 @@ function ProductShot() {
 
       {/* Result card: what the check finds. */}
       <div
-        className="absolute bottom-24 -left-12 w-[280px] animate-rise xl:-left-20 min-[1400px]:-left-40 xl:w-[300px] max-md:bottom-12 max-md:-left-10 max-md:w-[240px] max-md:text-[13px]"
+        className="absolute bottom-24 -left-16 w-[280px] animate-rise xl:-left-28 min-[1400px]:-left-48 xl:w-[300px] max-md:bottom-12 max-md:-left-10 max-md:w-[240px] max-md:text-[13px]"
         style={delay(620)}
       >
         <div className="animate-float overflow-hidden rounded-3xl bg-card shadow-raised ring-1 ring-brand-100/70">
