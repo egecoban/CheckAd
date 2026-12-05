@@ -83,6 +83,9 @@ export function AnnotatedImage({
       // Layout size, not getBoundingClientRect: a scale transform (drag-over) must not change it.
       const width = el.offsetWidth;
       const height = el.offsetHeight;
+      // Hidden (display: none, e.g. a route kept in the background): keep the last size, so the chips
+      // do not vanish and replay their entrance when the page is shown again.
+      if (!width || !height) return;
       const font = getComputedStyle(el).fontFamily;
       setSize((s) => (s && s.w === width && s.h === height && s.font === font ? s : { w: width, h: height, font }));
     };
@@ -191,27 +194,32 @@ export function AnnotatedImage({
     </div>
   );
 
-  if (crowdedNumber.size === 0) return figure;
+  // With `legend` the wrapper is always there, so the figure never moves in the tree: moving it would
+  // remount the image (flicker) and leave the measured element (`ref`) pointing at the wrapper, whose
+  // height includes the legend, so the chips would be placed against the wrong height.
+  if (!legend) return figure;
   return (
     <div className="flex flex-col items-center gap-2">
       {figure}
-      <ol className="flex max-w-[260px] flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-ink-soft">
-        {annotations
-          .filter((a) => crowdedNumber.has(a.id))
-          .map((a) => (
-            <li key={a.id} className="flex items-center gap-1">
-              <span
-                className={cn(
-                  "grid size-4 place-items-center rounded-full text-[10px] leading-none font-black",
-                  labelClass[a.tone],
-                )}
-              >
-                {crowdedNumber.get(a.id)}
-              </span>
-              {a.label}
-            </li>
-          ))}
-      </ol>
+      {crowdedNumber.size > 0 && (
+        <ol className="flex max-w-[260px] flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-ink-soft">
+          {annotations
+            .filter((a) => crowdedNumber.has(a.id))
+            .map((a) => (
+              <li key={a.id} className="flex items-center gap-1">
+                <span
+                  className={cn(
+                    "grid size-4 place-items-center rounded-full text-[10px] leading-none font-black",
+                    labelClass[a.tone],
+                  )}
+                >
+                  {crowdedNumber.get(a.id)}
+                </span>
+                {a.label}
+              </li>
+            ))}
+        </ol>
+      )}
     </div>
   );
 }
