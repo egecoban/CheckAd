@@ -1,3 +1,42 @@
 {
-  "_note": "Örnek Reels videoları için Gemini'nin gerçek çıktısı (node scripts/probe-reels.mjs <video> --save ile kaydedilir). Yalnızca demo modunda kullanılır. reels-bad.mp4 henüz kaydedilmedi."
+  "_note": "Örnek Reels videoları için Gemini'nin gerçek çıktısı (node scripts/probe-reels.mjs <video> --save ile kaydedildi). Yalnızca demo modunda kullanılır.",
+  "reels-bad.mp4": {
+    "duration_s": 9.5,
+    "onscreen_texts": [
+      {
+        "content": "Yeni serum favorim",
+        "start_s": 0,
+        "end_s": 9.5,
+        "box_2d": [
+          121,
+          237,
+          169,
+          762
+        ]
+      },
+      {
+        "content": "#reklam",
+        "start_s": 6.8,
+        "end_s": 8,
+        "box_2d": [
+          890,
+          715,
+          922,
+          905
+        ]
+      }
+    ],
+    "spoken_disclosure": {
+      "present": false,
+      "start_s": null,
+      "quote": null
+    },
+    "claims": [
+      {
+        "t": 3.8,
+        "quote": "İki haftada kırışıklıklarım tamamen yok oldu.",
+        "category": "absolute_result"
+      }
+    ]
+  }
 }
