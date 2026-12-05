@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Check, ListChecks, LoaderCircle, Plus, RotateCcw, Wand2, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, Check, FileText, ListChecks, LoaderCircle, Plus, RotateCcw, Wand2, X } from "lucide-react";
 import { AnalysisSteps, REELS_STEPS, useAnalysisSteps } from "@/components/AnalysisSteps";
 import { PrecedentCard, SanctionNote } from "@/components/PrecedentCard";
 import { VideoTimeline } from "@/components/VideoTimeline";
@@ -14,6 +15,8 @@ import { reelsSuggestions } from "@/lib/fix";
 import { measureContrastInVideo } from "@/lib/measure";
 import { failPrecedents, precedentsFor, type Precedent } from "@/lib/precedents";
 import { reelsTimeline } from "@/lib/reels-view";
+import { reelsFrameTime, reportId } from "@/lib/report";
+import { saveReport, videoFrameToDataUrl } from "@/lib/report-store";
 import { getRule } from "@/lib/rules/config";
 import { evaluateReels, firstVideoDisclosure, REELS_RULE_IDS, summarize } from "@/lib/rules/engine";
 import { clock } from "@/lib/rules/video";
@@ -49,6 +52,9 @@ export default function ReelsPage() {
   const [loading, setLoading] = useState(false);
   const steps = useAnalysisSteps(REELS_STEPS);
   const [demoLoading, setDemoLoading] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const router = useRouter();
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   // The blob URL of the current video is released when leaving the page.
@@ -201,11 +207,44 @@ export default function ReelsPage() {
   const precedents = summary ? precedentsFor(summary.sorted.flatMap((v) => v.precedentIds)) : [];
   const busy = loading || demoLoading;
 
+  /** Spec §3 item 3: a printable report. The video cannot go into a PDF, so one frame and the timeline do. */
+  async function openReport() {
+    if (!video || !facts || !violations) return;
+    setReporting(true);
+    setReportError(null);
+    try {
+      const frameTime = reelsFrameTime(timeline.bands, timeline.markers);
+      const now = new Date();
+      const saved = saveReport({
+        version: 1,
+        kind: "reels",
+        id: reportId(now),
+        createdAt: now.toISOString(),
+        brandName: brandName.trim(),
+        handle: handle.trim(),
+        frame: await videoFrameToDataUrl(video.url, frameTime),
+        frameTime,
+        duration: videoRef.current?.duration || facts.duration_s,
+        bands: timeline.bands,
+        markers: timeline.markers,
+        violations: summarize(violations).sorted,
+        reading: meta ? { kind: "live", model: meta.model, ms: meta.ms } : { kind: "demo" },
+      });
+      if (!saved) throw new Error("storage");
+      // A new tab keeps this check on screen; if the browser blocks it, open the report here.
+      if (!window.open("/report", "_blank")) router.push("/report");
+    } catch {
+      setReportError("Rapor oluşturulamadı. Tekrar deneyin.");
+    } finally {
+      setReporting(false);
+    }
+  }
+
   return (
     <main className="flex flex-col">
-      <header className="flex items-end justify-between gap-6 px-8 pt-8 pb-6">
+      <header className="flex items-end justify-between gap-6 px-8 pt-8 pb-6 max-md:flex-col max-md:items-start max-md:gap-4 max-md:px-4 max-md:pt-5 max-md:pb-4">
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-[30px] leading-tight font-bold tracking-[-0.03em] text-ink">Reels kontrolü</h1>
+          <h1 className="text-[30px] leading-tight font-bold tracking-[-0.03em] text-ink max-md:text-[26px]">Reels kontrolü</h1>
           <p className="max-w-[62ch] text-ink-soft">
             Videoyu ekleyin, reklam verenin adını yazın. İbarenin ne zaman göründüğü ve söylenen riskli cümleler
             saniyesiyle işaretlenir.
@@ -222,6 +261,8 @@ export default function ReelsPage() {
       <div
         className={cn(
           "grid items-start gap-6 px-8 pb-12",
+          // Phones: one column, the video first (it is also the upload area).
+          "max-md:grid-cols-1 max-md:gap-4 max-md:px-4 max-md:[grid-template-areas:'preview''form''results']",
           "grid-cols-[auto_minmax(0,1fr)] [grid-template-areas:'preview_form''preview_results']",
           "min-[1400px]:grid-cols-[300px_auto_minmax(0,1fr)] min-[1400px]:[grid-template-areas:'form_preview_results']",
         )}
@@ -229,13 +270,13 @@ export default function ReelsPage() {
         {/* Brief */}
         <section
           aria-labelledby="brief-title"
-          className="flex flex-col gap-5 rounded-3xl bg-card p-6 shadow-card ring-1 ring-brand-100/70 [grid-area:form]"
+          className="flex flex-col gap-5 rounded-3xl bg-card p-6 max-md:p-5 shadow-card ring-1 ring-brand-100/70 [grid-area:form]"
         >
           <h2 id="brief-title" className="text-[17px] font-bold text-ink">
             Paylaşım bilgileri
           </h2>
 
-          <div className="grid gap-5 max-[1399px]:grid-cols-2">
+          <div className="grid gap-5 min-[480px]:max-[1399px]:grid-cols-2">
             <div className="flex flex-col gap-2">
               <Label htmlFor="brand">Reklam veren</Label>
               <Input id="brand" value={brandName} onChange={(e) => setBrandName(e.target.value)} autoComplete="off" />
@@ -318,6 +359,7 @@ export default function ReelsPage() {
               meta={meta}
               demo={demo}
               onRetry={video && facts === null ? analyze : undefined}
+              report={summary ? { busy: reporting, error: reportError, onOpen: openReport } : undefined}
             />
             {summary ? (
               <ViolationList
@@ -386,6 +428,7 @@ function ResultsHeader({
   meta,
   demo,
   onRetry,
+  report,
 }: {
   loading: boolean;
   /** Active analysis step (see useAnalysisSteps). */
@@ -397,6 +440,7 @@ function ResultsHeader({
   meta: AnalyzeMeta | null;
   demo: boolean;
   onRetry?: () => void;
+  report?: { busy: boolean; error: string | null; onOpen: () => void };
 }) {
   if (loading) {
     return (
@@ -446,6 +490,25 @@ function ResultsHeader({
     <Header
       title={v.title}
       tone={v.tone}
+      actions={
+        report && (
+          <div className="flex flex-col items-start gap-2 pt-1">
+            <Button variant="outline" onClick={report.onOpen} disabled={report.busy}>
+              {report.busy ? (
+                <LoaderCircle data-icon="inline-start" className="animate-spin" aria-hidden />
+              ) : (
+                <FileText data-icon="inline-start" aria-hidden />
+              )}
+              Uyum raporu
+            </Button>
+            {report.error && (
+              <p role="alert" className="text-[13px] font-semibold text-fail">
+                {report.error}
+              </p>
+            )}
+          </div>
+        )
+      }
       icon={
         v.tone === "fail" ? (
           <X strokeWidth={2.8} />

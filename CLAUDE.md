@@ -55,7 +55,8 @@ işaretleyen, ilgili maddeyi ve gerçek bir Reklam Kurulu emsalini gösteren ve 
 
 Giriş/hesap, veritabanı, Instagram/TikTok/Meta API, otomatik fiyat beslemesi okuma, ödeme ekranı/karanlık tasarım kontrolü,
 "Kurul kararı taslağı" üretimi, şüpheli yorum taraması, influencer uyum sicili, regülasyon radarı, arşiv ekranı,
-caption'da riskli ifade taraması (caption Gemini'ye gitmez), riskli ifadelerin otomatik düzeltilmesi.
+caption'da riskli ifade taraması (caption Gemini'ye gitmez), riskli ifadelerin gerçekten düzeltilip yeniden kontrol edilmesi
+(yalnızca "Böyle düzeltilirse" sekmesi var, bkz. §9).
 
 ### Vizyon (kodlanmayacak, sadece deck)
 
@@ -392,6 +393,9 @@ Videoda: `<video>` elementini ilgili saniyeye sarıp karesi canvas'a çizilir, a
 
 - **Story:** Canvas'ta güvenli konuma (varsayılan x=4%, y=13%) "Reklam · {Marka Adı}" etiketi (ör. "Reklam · Lumi Cosmetics"; çıplak `@handle` INF_002'de `warn` verdiği için kullanılmaz): beyaz yazı, yarı opak siyah yuvarlak arka plan (kontrast ≥ 7:1), yükseklik ≥ %3. Yeni PNG **gerçekten tekrar `/api/analyze`'a gönderilir**, yeşil olmalı.
   Düzeltme butonu yalnızca INF ihlali/riski varken görünür. Etiket riskli ifadeleri silmez: iddia varsa düzeltme sonrası "Yayından önce gözden geçirin" kalır (beklenen davranış); düzeltilmiş görsel yine indirilebilir.
+- **"Böyle düzeltilirse" sekmesi (story, 5 Aralık 2026):** Sağ panelde ikinci sekme, sunum amaçlı. Her ihlal/risk satırı yeşil tik + "Böyle yazılırsa:" önerisiyle
+  gösterilir (INF → "Reklam · {Marka}" etiketi; CLM → `rules.json` `params.rewrite` şablonu, `{brand}`; boş şablon = cümle kaldırılır; `lib/story-fix.ts`).
+  Görselin üstüne yazı çizilmez: kutular yeşile döner, satırın üzerine gelince ilgili kutu parlar, görselde büyük yeşil tik. Görsel yeniden okunmaz.
 - **Caption:** Başa "Reklam · @{marka} tarafından sağlandı." eklenir, diğer etiketler sonra gelir.
 - **Reels:** Video düzenlenmez. Her ihlal için öneri: "İlk 3 saniyede 'Reklam · @marka' etiketi ekleyin"; her riskli iddia için ayrı öneri: "0:07'deki “…” cümlesini kesin veya yeniden çekin" (CLM_000 `fix_video` şablonu).
 - **Banner:** Görsel değişmez. Öneri kartı: `refPrice`, `realPct`, önerilen başlık metni.

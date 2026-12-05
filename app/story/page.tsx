@@ -31,6 +31,7 @@ import { evaluateStory, STORY_RULE_IDS, summarize } from "@/lib/rules/engine";
 import demoFacts from "@/data/demo-facts.json";
 import { disclosureLabelText, fixCaption, labelAsFact, textObstacles } from "@/lib/fix";
 import { drawDisclosureLabel } from "@/lib/fix-canvas";
+import { claimFixes, templateBrand, type ClaimFix } from "@/lib/story-fix";
 import { measureContrastByBox } from "@/lib/measure";
 import { boxKey, type Zone } from "@/lib/pixel";
 import { resizeImage } from "@/lib/resize";
@@ -132,6 +133,8 @@ export default function StoryPage() {
   /** True while a new upload is being resized; blocks checks so old results never land on it. */
   const [preparing, setPreparing] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
+  /** Right-hand tab: the findings, or how the story looks with CheckAd's suggestions ("Böyle düzeltilirse"). */
+  const [suggestView, setSuggestView] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
   const router = useRouter();
@@ -158,6 +161,7 @@ export default function StoryPage() {
     setDemo(false);
     setLabelFact(null);
     setActiveId(null);
+    setSuggestView(false);
     setReportError(null);
   }
 
@@ -417,7 +421,10 @@ export default function StoryPage() {
         : null,
     [shown.facts, brandName, handle, shown.caption, shown.contrastByBox],
   );
-  const summary = violations ? summarize(violations) : null;
+  const summary = useMemo(
+    () => (violations ? summarize(violations) : null),
+    [violations],
+  );
   const beforeSummary = useMemo(
     () =>
       before
@@ -439,7 +446,59 @@ export default function StoryPage() {
   const canFix = !viewing && !isFixed && labelProblems && !busy;
   const labelText = disclosureLabelText(brandName, handle);
 
-  const annotations = summary ? groupAnnotations(summary.sorted) : [];
+  // "Böyle düzeltilirse": the label for the INF rows, a template sentence for each risky one (lib/story-fix.ts).
+  const problems = useMemo(
+    () => summary?.sorted.filter((v) => v.status === "fail" || v.status === "warn") ?? [],
+    [summary],
+  );
+  const canSuggest = !viewing && !busy && problems.length > 0;
+  const showSuggest = suggestView && canSuggest;
+  const fixes = useMemo<ClaimFix[]>(
+    () =>
+      facts ? claimFixes(problems, facts.texts, templateBrand(brandName, handle)) : [],
+    [problems, facts, brandName, handle],
+  );
+  // Nothing is drawn on the image: its boxes turn green and the tick goes on top.
+  const approved = showSuggest;
+
+  const suggestion = (v: Violation): React.ReactNode => {
+    if (labelFixable(v)) {
+      return (
+        <SuggestedText>
+          <span className="rounded-full bg-black/75 px-3 py-1 text-[13px] font-bold text-white">
+            {labelText ?? "Reklam"}
+          </span>
+          <span className="text-[13px] text-ink-soft">
+            etiketi Instagram arayüzünden uzak, boş bir yere eklenir.
+          </span>
+        </SuggestedText>
+      );
+    }
+    const mine = fixes.filter((f) => f.ruleIds.includes(v.ruleId));
+    if (!mine.length) {
+      return (
+        <SuggestedText>
+          <span className="text-ink">Bu içerik görselden çıkarılır.</span>
+        </SuggestedText>
+      );
+    }
+    return mine.map((f) => (
+      <SuggestedText key={f.key} before={f.quote}>
+        <span className="font-semibold text-ink">
+          {f.suggestion ? `“${f.suggestion}”` : "Cümle kaldırılır."}
+        </span>
+      </SuggestedText>
+    ));
+  };
+
+  const annotations =
+    summary
+      ? groupAnnotations(summary.sorted).map((a) =>
+          approved && a.tone !== "pass" && a.tone !== "neutral"
+            ? { ...a, tone: "pass" as const }
+            : a,
+        )
+      : [];
   const hovered = summary?.sorted.find((v) => v.ruleId === activeId);
   const activeBox = hovered ? violationBoxes(hovered).map(boxKey) : null;
   const collision = summary?.sorted.find(
@@ -459,9 +518,9 @@ export default function StoryPage() {
 
   return (
     <main className="flex flex-col">
-      <header className="flex items-end justify-between gap-6 px-8 pt-8 pb-6">
+      <header className="flex items-end justify-between gap-6 px-8 pt-8 pb-6 max-md:flex-col max-md:items-start max-md:gap-4 max-md:px-4 max-md:pt-5 max-md:pb-4">
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-[30px] leading-tight font-bold tracking-[-0.03em] text-ink">
+          <h1 className="text-[30px] leading-tight font-bold tracking-[-0.03em] text-ink max-md:text-[26px]">
             Story kontrolü
           </h1>
           <p className="max-w-[62ch] text-ink-soft">
@@ -480,6 +539,8 @@ export default function StoryPage() {
       <div
         className={cn(
           "grid items-start gap-6 px-8 pb-12",
+          // Phones: one column, the image first (it is also the upload area).
+          "max-md:grid-cols-1 max-md:gap-4 max-md:px-4 max-md:[grid-template-areas:'preview''form''results']",
           "grid-cols-[auto_minmax(0,1fr)] [grid-template-areas:'preview_form''preview_results']",
           "min-[1400px]:grid-cols-[300px_auto_minmax(0,1fr)] min-[1400px]:[grid-template-areas:'form_preview_results']",
         )}
@@ -487,13 +548,13 @@ export default function StoryPage() {
         {/* Brief */}
         <section
           aria-labelledby="brief-title"
-          className="flex flex-col gap-5 rounded-3xl bg-card p-6 shadow-card ring-1 ring-brand-100/70 [grid-area:form]"
+          className="flex flex-col gap-5 rounded-3xl bg-card p-6 max-md:p-5 shadow-card ring-1 ring-brand-100/70 [grid-area:form]"
         >
           <h2 id="brief-title" className="text-[17px] font-bold text-ink">
             Paylaşım bilgileri
           </h2>
 
-          <div className="grid gap-5 max-[1399px]:grid-cols-2">
+          <div className="grid gap-5 min-[480px]:max-[1399px]:grid-cols-2">
             <div className="flex flex-col gap-2">
               <Label htmlFor="brand">Reklam veren</Label>
               <Input
@@ -614,8 +675,9 @@ export default function StoryPage() {
           <StoryPreview
             src={shown.image?.url ?? null}
             annotations={annotations}
+            approved={approved}
             activeId={activeBox}
-            collisionZone={collisionZone}
+            collisionZone={approved ? null : collisionZone}
             obstacles={textBoxes}
             scanning={loading || fixing}
             disabled={busy}
@@ -630,6 +692,19 @@ export default function StoryPage() {
           className="flex min-w-0 flex-col gap-4 [grid-area:results]"
         >
           <div className="overflow-hidden rounded-3xl bg-card shadow-card ring-1 ring-brand-100/70">
+            {canSuggest && (
+              <SuggestTabs suggest={showSuggest} onChange={setSuggestView} />
+            )}
+            {showSuggest ? (
+              <Header
+                title="Böyle düzeltilirse yayına hazır"
+                tone="pass"
+                icon={<Check strokeWidth={2.8} />}
+              >
+                CheckAd’in önerileriyle {problems.length} bulgunun hepsi
+                çözülüyor.
+              </Header>
+            ) : (
             <ResultsHeader
               loading={loading || fixing}
               fixing={fixing}
@@ -669,13 +744,15 @@ export default function StoryPage() {
                   : undefined
               }
             />
+            )}
             {summary ? (
               <ViolationList
-                // A new reading (or switching before/after) replays the row entrance.
-                key={`${shown.image?.url}-${shown.facts === before?.facts}`}
+                // A new reading, switching before/after or the tab replays the row entrance.
+                key={`${shown.image?.url}-${shown.facts === before?.facts}-${showSuggest}`}
                 violations={summary.sorted}
                 activeId={activeId}
                 onHover={setActiveId}
+                suggestion={showSuggest ? suggestion : undefined}
               />
             ) : (
               <RuleChecklist ruleIds={STORY_RULE_IDS} running={loading} />
@@ -973,6 +1050,73 @@ function Header({
         </div>
         {actions}
       </div>
+    </div>
+  );
+}
+
+/** Right-hand tabs: the findings, or the story as it would be with CheckAd's suggestions. */
+function SuggestTabs({
+  suggest,
+  onChange,
+}: {
+  suggest: boolean;
+  onChange: (suggest: boolean) => void;
+}) {
+  const tab = (active: boolean) =>
+    cn(
+      "flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold transition-[background-color,color,box-shadow] duration-300",
+      active ? "bg-card text-ink shadow-card" : "text-ink-soft hover:text-ink",
+    );
+  return (
+    <div className="border-b border-brand-100 px-5 pt-4 pb-3">
+      <div className="flex rounded-full bg-brand-100 p-1" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={!suggest}
+          className={tab(!suggest)}
+          onClick={() => onChange(false)}
+        >
+          Bulgular
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={suggest}
+          className={tab(suggest)}
+          onClick={() => onChange(true)}
+        >
+          <Check
+            className={cn("size-4", suggest ? "text-pass" : "text-ink-soft")}
+            strokeWidth={3}
+            aria-hidden
+          />
+          Böyle düzeltilirse
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** One suggested new version: the current text crossed out (if any), then the new one. */
+function SuggestedText({
+  before,
+  children,
+}: {
+  before?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5 rounded-2xl border border-pass-mark/30 bg-pass-surface/60 px-3.5 py-3">
+      {before && (
+        <p className="text-[13px] text-ink-soft">
+          <span className="line-through decoration-fail/60">“{before}”</span>
+        </p>
+      )}
+      <p className="flex flex-wrap items-center gap-2 leading-relaxed">
+        <span className="text-[13px] font-bold text-pass">Böyle yazılırsa:</span>
+        {children}
+      </p>
     </div>
   );
 }

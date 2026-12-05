@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Eye, EyeOff, ImagePlus, Images, RefreshCw } from "lucide-react";
+import { Check, Eye, EyeOff, ImagePlus, Images, RefreshCw } from "lucide-react";
 import { AnnotatedImage, type Annotation } from "@/components/AnnotatedImage";
 import { InstagramStoryChrome } from "@/components/InstagramStoryChrome";
 import { IPhoneFrame } from "@/components/IPhoneFrame";
@@ -26,6 +26,7 @@ export function StoryPreview({
   onDemo,
   collisionZone,
   obstacles,
+  approved = false,
 }: {
   src: string | null;
   annotations: Annotation[];
@@ -38,6 +39,8 @@ export function StoryPreview({
   collisionZone?: Zone | null;
   /** Every text box Gemini read; label chips avoid covering them. */
   obstacles?: Box2D[];
+  /** "Böyle düzeltilirse" view: `src` is the suggested version; a big green tick goes on the photo. */
+  approved?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -45,7 +48,7 @@ export function StoryPreview({
   const pick = () => inputRef.current?.click();
 
   return (
-    <div className="flex flex-col items-center gap-4 [--fh:min(calc(100vh-200px),700px)]">
+    <div className="flex flex-col items-center gap-4 [--fh:min(calc(100vh-200px),700px)] max-md:[--fh:min(calc((100vw-40px)/0.488),640px)]">
       <input
         ref={inputRef}
         type="file"
@@ -96,6 +99,24 @@ export function StoryPreview({
                   highlight={scanning ? null : collisionZone}
                 />
               </AnnotatedImage>
+              {approved && !scanning && (
+                <div
+                  className={cn(
+                    "pointer-events-none absolute inset-0 rounded-[calc(var(--fh)*0.012)] ring-4 ring-pass-mark ring-inset transition-opacity duration-300 [&>div]:transition-opacity [&>div]:duration-300",
+                    activeId?.length && "[&>div]:opacity-0",
+                  )}
+                  aria-hidden
+                >
+                  <div className="absolute inset-x-0 top-[36%] flex flex-col items-center gap-3">
+                    <span className="grid size-20 animate-pop place-items-center rounded-full bg-pass-mark text-white shadow-[0_0_0_8px_rgb(255_255_255/0.85),0_18px_40px_-10px_rgb(30_122_60/0.7)]">
+                      <Check className="size-11" strokeWidth={3.2} />
+                    </span>
+                    <span className="animate-rise rounded-full bg-card px-4 py-1.5 text-sm font-bold text-pass shadow-card">
+                      Böyle düzeltilirse yayına hazır
+                    </span>
+                  </div>
+                </div>
+              )}
               {scanning && (
                 <div
                   className="pointer-events-none absolute inset-0 overflow-hidden rounded-[calc(var(--fh)*0.012)] [--sweep:calc(var(--fh)*0.86)]"
@@ -143,7 +164,7 @@ export function StoryPreview({
       </div>
 
       {src && (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-2">
           <Button variant="outline" onClick={pick} disabled={disabled}>
             <RefreshCw data-icon="inline-start" aria-hidden />
             Görseli değiştir

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Clapperboard, Film, Pause, Play, RefreshCw } from "lucide-react";
+import { Clapperboard, Eye, EyeOff, Film, Pause, Play, RefreshCw } from "lucide-react";
 import { labelClass, toneClass } from "@/components/AnnotatedImage";
+import { InstagramReelsChrome } from "@/components/InstagramReelsChrome";
 import { IPhoneFrame } from "@/components/IPhoneFrame";
 import { Button } from "@/components/ui/button";
 import { boxToPercentStyle } from "@/lib/box";
@@ -61,6 +62,8 @@ export function VideoTimeline({
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [playing, setPlaying] = useState(false);
+  /** Instagram's Reels UI over the video (illustrative; INF_005 uses data/ui-zones.json). */
+  const [chrome, setChrome] = useState(true);
   const pick = () => inputRef.current?.click();
 
   // Smooth playhead while playing (timeupdate alone fires only ~4 times a second).
@@ -94,7 +97,7 @@ export function VideoTimeline({
   }
 
   return (
-    <div className="flex flex-col items-center gap-4 [--fh:min(calc(100vh-340px),640px)] min-[1400px]:[--fh:min(calc(100vh-320px),660px)]">
+    <div className="flex flex-col items-center gap-4 [--fh:min(calc(100vh-340px),640px)] min-[1400px]:[--fh:min(calc(100vh-320px),660px)] max-md:w-full max-md:[--fh:min(calc((100vw-72px)/0.488),600px)]">
       <input
         ref={inputRef}
         type="file"
@@ -164,6 +167,8 @@ export function VideoTimeline({
                   aria-hidden
                 />
               )}
+
+              <InstagramReelsChrome visible={chrome && !scanning} />
 
               {visible.map((b) => (
                 <div
@@ -235,7 +240,7 @@ export function VideoTimeline({
       {src && (
         <section
           aria-label="Zaman çizelgesi"
-          className="flex w-[max(calc(var(--fh)*0.488+48px),360px)] flex-col gap-3 rounded-3xl bg-card px-4 pt-3.5 pb-4 shadow-card ring-1 ring-brand-100/70"
+          className="flex w-[max(calc(var(--fh)*0.488+48px),360px)] max-md:w-full flex-col gap-3 rounded-3xl bg-card px-4 pt-3.5 pb-4 shadow-card ring-1 ring-brand-100/70"
         >
           <div className="flex items-center gap-3">
             <Button
@@ -339,10 +344,21 @@ export function VideoTimeline({
       )}
 
       {src && (
-        <Button variant="outline" onClick={pick} disabled={disabled}>
-          <RefreshCw data-icon="inline-start" aria-hidden />
-          Videoyu değiştir
-        </Button>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <Button variant="outline" onClick={pick} disabled={disabled}>
+            <RefreshCw data-icon="inline-start" aria-hidden />
+            Videoyu değiştir
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => setChrome((v) => !v)}
+            aria-pressed={chrome}
+            className="text-brand-700"
+          >
+            {chrome ? <EyeOff data-icon="inline-start" aria-hidden /> : <Eye data-icon="inline-start" aria-hidden />}
+            {chrome ? "Instagram arayüzünü gizle" : "Instagram arayüzünü göster"}
+          </Button>
+        </div>
       )}
     </div>
   );

@@ -278,7 +278,8 @@
         "list_many": "{list} ve {last}",
         "list_more": "{list} ve {n} ifade daha",
         "fix_video": "{atKi} “{quote}” cümlesini kesin veya yeniden çekin."
-      }
+      },
+      "_rewrite": "params.rewrite: düzeltme önizlemesinde riskli cümlenin yerine yazılan şablon ({brand} = reklam veren). Boş = ifade kaldırılır. Kullanıcı metni düzenleyebilir; yeni metin Gemini ile yeniden okunur."
     },
     {
       "id": "CLM_DENIAL",
@@ -296,7 +297,8 @@
       "precedentIds": [],
       "params": {
         "category": "ad_denial",
-        "status": "fail"
+        "status": "fail",
+        "rewrite": "Bu paylaşım {brand} ile işbirliğidir."
       },
       "messages": {
         "found": "{quotes} paylaşımın reklam olmadığını söylüyor. Bu bir marka kampanyası; reklamı reklam değilmiş gibi sunmak örtülü reklam sayılabilir ve izleyiciyi yanıltır. Bu ifadeyi kaldırın; hukuki inceleme önerilir.",
@@ -320,7 +322,8 @@
       "params": {
         "category": "gambling",
         "status": "warn",
-        "visualFlag": "gambling_ui"
+        "visualFlag": "gambling_ui",
+        "rewrite": ""
       },
       "messages": {
         "found": "Bahis/şans oyunu içeriği tespit edildi: {quotes}. Lisanslı bir operatöre ait değilse reklamı yasaktır; hukuki inceleme önerilir.",
@@ -343,7 +346,8 @@
       "precedentIds": [],
       "params": {
         "category": "health_treatment",
-        "status": "fail"
+        "status": "fail",
+        "rewrite": "Kendi bakım rutinimde kullanıyorum."
       },
       "messages": {
         "found": "{quotes} hastalık tedavi ya da önleme iddiası içeriyor. Yönetmelik bu tür iddiaları özellikle gıda ve takviye edici gıdalarda sınırlıyor; hukuki inceleme önerilir."
@@ -365,7 +369,8 @@
       "precedentIds": [],
       "params": {
         "category": "guaranteed_earnings",
-        "status": "warn"
+        "status": "warn",
+        "rewrite": "Sonuçlar kişiden kişiye değişir."
       },
       "messages": {
         "found": "{quotes} kolay ya da kesin kazanç vaadi içeriyor. Gerçeği yansıtmıyorsa aldatıcı reklam sayılabilir; hukuki inceleme önerilir."
@@ -387,7 +392,8 @@
       "precedentIds": [],
       "params": {
         "category": "false_urgency",
-        "status": "warn"
+        "status": "warn",
+        "rewrite": "Kampanya koşulları {brand} sayfasında."
       },
       "messages": {
         "found": "{quotes} tüketiciyi hemen ya da gizlice harekete geçmeye yönlendiriyor. Gerçeği yansıtmıyorsa aldatıcı reklam sayılabilir; hukuki inceleme önerilir."
@@ -409,7 +415,8 @@
       "precedentIds": [],
       "params": {
         "category": "absolute_result",
-        "status": "warn"
+        "status": "warn",
+        "rewrite": "Benim deneyimim; sonuçlar kişiden kişiye değişebilir."
       },
       "messages": {
         "found": "{quotes} kesin sonuç iddiası içeriyor. Kanıtlanamıyorsa aldatıcı reklam sayılabilir; hukuki inceleme önerilir."
@@ -431,7 +438,8 @@
       "precedentIds": [],
       "params": {
         "category": "professional_endorsement",
-        "status": "warn"
+        "status": "warn",
+        "rewrite": "Kendi tercihimle kullanıyorum."
       },
       "messages": {
         "found": "{quotes} doktor, uzman ya da akademik unvan tavsiyesine dayanıyor. Bu tür ifadelerin ispatlanabilir olması gerekir; hukuki inceleme önerilir."
@@ -453,7 +461,8 @@
       "precedentIds": [],
       "params": {
         "category": "absolute_natural",
-        "status": "warn"
+        "status": "warn",
+        "rewrite": "İçerik listesi ambalajda yer alıyor."
       },
       "messages": {
         "found": "{quotes} mutlak doğallık ya da zararsızlık iddiası içeriyor. Kanıtlanamıyorsa aldatıcı reklam sayılabilir; hukuki inceleme önerilir."
@@ -475,7 +484,8 @@
       "precedentIds": [],
       "params": {
         "category": "unverified_test",
-        "status": "warn"
+        "status": "warn",
+        "rewrite": "Ürün bilgileri {brand} sayfasında."
       },
       "messages": {
         "found": "{quotes} test ya da bilimsel kanıt iddiası içeriyor. Belgeyle ispatlanamıyorsa aldatıcı reklam sayılabilir; hukuki inceleme önerilir."

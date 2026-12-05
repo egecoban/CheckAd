@@ -1,3 +1,4 @@
+import type { TimelineBand, TimelineMarker } from "./reels-view";
 import { getRule } from "./rules/config";
 import type { Box2D, Violation } from "./types";
 
@@ -18,6 +19,8 @@ export type ReportCheck = {
 
 export type StoryReport = {
   version: 1;
+  /** Missing in reports saved before Reels reports existed. */
+  kind?: "story";
   id: string;
   /** ISO timestamp. */
   createdAt: string;
@@ -28,6 +31,29 @@ export type StoryReport = {
   /** The original result, when CheckAd's fix was applied. */
   before: ReportCheck | null;
 };
+
+/**
+ * A Reels check: a PDF cannot hold the video, so the report keeps one frame (the moment the timeline
+ * points at first) with the on-screen boxes of that moment, and the whole timeline as data.
+ */
+export type ReelsReport = {
+  version: 1;
+  kind: "reels";
+  id: string;
+  createdAt: string;
+  brandName: string;
+  handle: string;
+  /** A video frame as a JPEG data URL, and its second. */
+  frame: string;
+  frameTime: number;
+  duration: number;
+  bands: TimelineBand[];
+  markers: TimelineMarker[];
+  violations: Violation[];
+  reading: ReportCheck["reading"];
+};
+
+export type Report = StoryReport | ReelsReport;
 
 const TZ = "Europe/Istanbul";
 
@@ -63,11 +89,11 @@ export function formatReportDate(iso: string): string {
 }
 
 /** Precedents behind the problems found, before and after the fix, without duplicates. */
-export function reportPrecedentIds(report: StoryReport): string[] {
-  const all = [
-    ...(report.before?.violations ?? []),
-    ...report.after.violations,
-  ];
+export function reportPrecedentIds(report: Report): string[] {
+  const all =
+    report.kind === "reels"
+      ? report.violations
+      : [...(report.before?.violations ?? []), ...report.after.violations];
   return [...new Set(all.flatMap((v) => v.precedentIds))];
 }
 
@@ -117,8 +143,43 @@ function isCheck(x: unknown): x is ReportCheck {
   );
 }
 
+/**
+ * The frame the Reels report shows: the middle of the first problem band (a late or look-alike
+ * disclosure), else of the first band, else the first marker's second, else the start.
+ */
+export function reelsFrameTime(bands: TimelineBand[], markers: TimelineMarker[]): number {
+  const band = bands.find((b) => b.tone === "fail") ?? bands[0];
+  if (band) return (band.start + band.end) / 2;
+  return markers[0]?.t ?? 0;
+}
+
+/** Timeline bands on screen at `t` (the boxes drawn on the report's frame). */
+export function bandsAt(bands: TimelineBand[], t: number): TimelineBand[] {
+  return bands.filter((b) => t >= b.start - 0.05 && t <= b.end + 0.05);
+}
+
+const isNum = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
+const isBox = (b: unknown) => Array.isArray(b) && b.length === 4 && b.every(isNum);
+
+function isReels(r: ReelsReport): boolean {
+  return (
+    typeof r.frame === "string" &&
+    r.frame.startsWith("data:image/") &&
+    isNum(r.frameTime) &&
+    isNum(r.duration) &&
+    Array.isArray(r.bands) &&
+    r.bands.every((b) => isNum(b?.start) && isNum(b?.end) && isBox(b?.box_2d) && typeof b?.label === "string") &&
+    Array.isArray(r.markers) &&
+    r.markers.every((m) => isNum(m?.t) && typeof m?.label === "string") &&
+    Array.isArray(r.violations) &&
+    r.violations.every(isViolation) &&
+    !!r.reading &&
+    (r.reading.kind === "demo" || r.reading.kind === "live")
+  );
+}
+
 /** Parses a stored report; null when it is missing, from an older version, or damaged. */
-export function parseReport(raw: string | null): StoryReport | null {
+export function parseReport(raw: string | null): Report | null {
   if (!raw) return null;
   try {
     const r = JSON.parse(raw) as StoryReport;
@@ -130,6 +191,7 @@ export function parseReport(raw: string | null): StoryReport | null {
       return null;
     if (typeof r.brandName !== "string" || typeof r.handle !== "string")
       return null;
+    if ((r as Report).kind === "reels") return isReels(r as unknown as ReelsReport) ? (r as unknown as ReelsReport) : null;
     if (!isCheck(r.after) || (r.before !== null && !isCheck(r.before)))
       return null;
     return r;

@@ -118,17 +118,24 @@ export function ViolationList({
   activeId,
   onHover,
   onSelect,
+  suggestion,
 }: {
   violations: Violation[];
   activeId?: string | null;
   onHover?: (ruleId: string | null) => void;
   onSelect?: (violation: Violation) => void;
+  /**
+   * "Böyle düzeltilirse" view: every finding is shown as solved (green tick), with CheckAd's suggested
+   * new version in place of its message.
+   */
+  suggestion?: (violation: Violation) => React.ReactNode;
 }) {
   const seen = new Map<string, number>();
   return (
     <ul className="divide-y divide-brand-100">
       {violations.map((v, i) => {
-        const s = STATUS[v.status];
+        const suggested = suggestion && (v.status === "fail" || v.status === "warn") ? suggestion(v) : null;
+        const s = suggested ? STATUS.pass : STATUS[v.status];
         const Icon = s.icon;
         const hasBox = Boolean(v.box_2d) && v.status !== "na";
         const seekable = Boolean(onSelect) && v.time_s !== undefined && v.status !== "na";
@@ -164,19 +171,21 @@ export function ViolationList({
                   s.badge,
                 )}
               >
-                {s.label}
+                {suggested ? "Düzeltildi" : s.label}
               </span>
             }
           >
-            <p
-              className={cn(
-                "leading-relaxed",
-                v.status === "na" ? "text-[13px] text-ink-soft" : "text-ink",
-              )}
-            >
-              {v.message}
-            </p>
-            {v.status !== "na" && (
+            {suggested ?? (
+              <p
+                className={cn(
+                  "leading-relaxed",
+                  v.status === "na" ? "text-[13px] text-ink-soft" : "text-ink",
+                )}
+              >
+                {v.message}
+              </p>
+            )}
+            {v.status !== "na" && !suggested && (
               <p className="flex flex-wrap items-center gap-x-2 text-[13px] text-ink-soft">
                 <span>{v.article}</span>
                 {v.interpretation && (

@@ -4,6 +4,8 @@
 
 /* Light only: dark: utilities from shadcn primitives stay inert unless a .dark ancestor exists. */
 @custom-variant dark (&:is(.dark *));
+/* Phone screens only: the printed report (page width < 768px) keeps its desktop layout. */
+@custom-variant phone (@media screen and (max-width: 47.99rem));
 
 /*
  * CheckAd visual system: Meta purple.

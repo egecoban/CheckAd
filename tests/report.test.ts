@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  bandsAt,
   fixedProblems,
   parseReport,
+  reelsFrameTime,
   reportId,
   reportPrecedentIds,
+  type ReelsReport,
   type StoryReport,
 } from "@/lib/report";
+import type { TimelineBand, TimelineMarker } from "@/lib/reels-view";
 import type { Violation } from "@/lib/types";
 
 const v = (
@@ -91,5 +95,50 @@ describe("parseReport", () => {
     expect(
       parseReport(JSON.stringify({ ...report, after: unknownRule })),
     ).toBeNull();
+  });
+});
+
+describe("Reels report (2026-12-05)", () => {
+  const band = (start: number, end: number, tone: TimelineBand["tone"]): TimelineBand => ({
+    id: `b-${start}`,
+    start,
+    end,
+    tone,
+    label: tone,
+    content: "#reklam",
+    box_2d: [890, 715, 922, 905],
+  });
+  const marker = (t: number): TimelineMarker => ({ id: `m-${t}`, t, tone: "warn", label: "Kesin sonuç", quote: "…" });
+  const reels: ReelsReport = {
+    version: 1,
+    kind: "reels",
+    id: "CA-2",
+    createdAt: "2026-12-05T11:32:07.000Z",
+    brandName: "Lumi Cosmetics",
+    handle: "lumicosmetics",
+    frame: "data:image/jpeg;base64,AAAA",
+    frameTime: 7.4,
+    duration: 9.5,
+    bands: [band(6.8, 8, "fail")],
+    markers: [marker(3.8)],
+    violations: [v("VID_001", "fail", ["RK374_INFLUENCER"]), v("CLM_RESULT", "warn")],
+    reading: { kind: "demo" },
+  };
+
+  it("shows the middle of the first problem band, else the first marker, else 0", () => {
+    expect(reelsFrameTime([band(1, 2, "pass"), band(6.8, 8, "fail")], [])).toBeCloseTo(7.4);
+    expect(reelsFrameTime([], [marker(3.8)])).toBe(3.8);
+    expect(reelsFrameTime([], [])).toBe(0);
+  });
+
+  it("draws only the boxes on screen at the frame's second", () => {
+    expect(bandsAt([band(1, 2, "pass"), band(6.8, 8, "fail")], 7.4).map((b) => b.start)).toEqual([6.8]);
+  });
+
+  it("round-trips, collects its precedents, and rejects a broken one", () => {
+    expect(parseReport(JSON.stringify(reels))).toEqual(reels);
+    expect(reportPrecedentIds(reels)).toEqual(["RK374_INFLUENCER"]);
+    expect(parseReport(JSON.stringify({ ...reels, frame: "http://x" }))).toBeNull();
+    expect(parseReport(JSON.stringify({ ...reels, bands: [{ start: 1 }] }))).toBeNull();
   });
 });

@@ -28,8 +28,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-brand-100/80 bg-white/80 px-3 py-5 backdrop-blur-xl print:hidden">
+    <div className="flex min-h-screen max-lg:flex-col">
+      {/* Phones and tablets: a top bar instead of the sidebar. */}
+      <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-brand-100/80 bg-white/85 px-4 py-2.5 backdrop-blur-xl lg:hidden print:hidden">
+        <Link href="/" className="shrink-0" aria-label="CheckAd ana sayfa">
+          <Logo />
+        </Link>
+        <nav className="ml-auto flex items-center gap-1" aria-label="Ana menü">
+          {NAV.flatMap((g) => g.items)
+            .filter((item) => item.href !== "/")
+            .map((item) => {
+              const active = pathname === item.href;
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[14px] font-semibold transition-colors duration-200",
+                    active
+                      ? "bg-brand-600 text-white"
+                      : "text-ink hover:bg-brand-50",
+                  )}
+                >
+                  <Icon className="size-4" strokeWidth={2.2} aria-hidden />
+                  {item.label}
+                </Link>
+              );
+            })}
+        </nav>
+      </header>
+
+      <aside className="sticky top-0 flex h-screen w-60 max-lg:hidden shrink-0 flex-col border-r border-brand-100/80 bg-white/80 px-3 py-5 backdrop-blur-xl print:hidden">
         <Link
           href="/"
           className="mb-7 rounded-lg px-2.5 py-1"

@@ -81,25 +81,25 @@ export default function Home() {
         <div className="absolute inset-0 animate-drift rounded-full bg-meta opacity-25 blur-[120px]" />
       </div>
 
-      <div className="mx-auto flex w-full max-w-[1160px] flex-col gap-24 px-10 pt-16 pb-20">
+      <div className="mx-auto flex w-full max-w-[1160px] flex-col gap-24 px-10 pt-16 pb-20 max-md:gap-14 max-md:px-5 max-md:pt-8 max-md:pb-12">
         {/* Hero */}
-        <section className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-12 xl:gap-20">
+        <section className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-12 xl:gap-20 max-md:grid-cols-1 max-md:justify-items-center max-md:gap-10">
           <div className="flex max-w-[540px] flex-col gap-7">
             <h1
-              className="animate-rise text-[54px] leading-[1.04] font-bold tracking-[-0.04em] text-ink"
+              className="animate-rise text-[54px] leading-[1.04] font-bold tracking-[-0.04em] text-ink max-md:text-[38px]"
               style={delay(0)}
             >
               Reklamınızı yayından önce kontrol edin.
             </h1>
             <p
-              className="animate-rise text-[19px] leading-relaxed text-ink-soft"
+              className="animate-rise text-[19px] leading-relaxed text-ink-soft max-md:text-[17px]"
               style={delay(90)}
             >
               CheckAd eksik “Reklam” ibaresini ve reklam verenin adını bulur,
               görselin üstünde gösterir, tek tıkla düzeltir.
             </p>
             <div
-              className="flex animate-rise items-center gap-3"
+              className="flex animate-rise flex-wrap items-center gap-3"
               style={delay(180)}
             >
               <Link
@@ -157,10 +157,10 @@ export default function Home() {
           <SectionHead id="steps-title" title="Üç adımda yayına hazır">
             Kontrol birkaç saniye sürer.
           </SectionHead>
-          <ol className="relative grid grid-cols-3 gap-5">
+          <ol className="relative grid grid-cols-3 gap-5 max-md:grid-cols-1">
             {/* Connector in the gradient's own order: blue → violet → pink. */}
             <span
-              className="absolute top-[52px] right-[16%] left-[16%] -z-10 h-0.5 bg-meta opacity-40"
+              className="absolute top-[52px] right-[16%] left-[16%] -z-10 h-0.5 bg-meta opacity-40 max-md:hidden"
               aria-hidden
             />
             {STEPS.map((s) => (
@@ -185,7 +185,7 @@ export default function Home() {
           <SectionHead id="rules-title" title="Altı kural, tek kontrol">
             Her madde Ticari Reklam Yönetmeliği m. 23/A’ya dayanır.
           </SectionHead>
-          <ul className="grid grid-cols-3 gap-5">
+          <ul className="grid grid-cols-3 gap-5 max-md:grid-cols-1 md:max-lg:grid-cols-2">
             {STORY_RULE_IDS.filter(
               (id) => getRule(id).package === "influencer",
             ).map((id) => {
@@ -217,7 +217,7 @@ export default function Home() {
         {/* Why it matters */}
         <section
           aria-labelledby="why-title"
-          className="relative isolate flex items-center gap-10 overflow-hidden rounded-[32px] bg-[#1d1238] px-12 py-11 text-white shadow-raised"
+          className="relative isolate flex items-center gap-10 overflow-hidden rounded-[32px] bg-[#1d1238] px-12 py-11 text-white shadow-raised max-md:flex-col max-md:items-start max-md:gap-5 max-md:rounded-3xl max-md:px-6 max-md:py-8"
         >
           <div
             className="pointer-events-none absolute -right-24 -bottom-40 -z-10 h-[420px] w-[520px]"
@@ -234,7 +234,7 @@ export default function Home() {
             </p>
             <h2
               id="why-title"
-              className="max-w-[30ch] text-[28px] leading-tight font-bold tracking-[-0.02em]"
+              className="max-w-[30ch] text-[28px] leading-tight font-bold tracking-[-0.02em] max-md:text-[23px]"
             >
               {precedentHeadline}
             </h2>
@@ -271,7 +271,7 @@ function SectionHead({
     <div className="flex flex-col gap-2">
       <h2
         id={id}
-        className="text-[32px] leading-tight font-bold tracking-[-0.03em] text-ink"
+        className="text-[32px] leading-tight font-bold tracking-[-0.03em] text-ink max-md:text-[26px]"
       >
         {title}
       </h2>
@@ -309,7 +309,7 @@ function Tile({
 /** Static product shot built from the real components and the sample story; assembles on load. */
 function ProductShot() {
   return (
-    <div className="relative [--fh:540px] xl:mr-14 xl:[--fh:580px]" aria-hidden>
+    <div className="relative [--fh:540px] xl:mr-14 xl:[--fh:580px] max-md:[--fh:470px]" aria-hidden>
       <div className="animate-rise" style={delay(120)}>
         <IPhoneFrame>
           <AnnotatedImage
@@ -333,7 +333,7 @@ function ProductShot() {
 
       {/* Result card: what the check finds. */}
       <div
-        className="absolute bottom-24 -left-12 w-[280px] animate-rise xl:-left-20 min-[1400px]:-left-40 xl:w-[300px]"
+        className="absolute bottom-24 -left-12 w-[280px] animate-rise xl:-left-20 min-[1400px]:-left-40 xl:w-[300px] max-md:bottom-12 max-md:-left-10 max-md:w-[240px] max-md:text-[13px]"
         style={delay(620)}
       >
         <div className="animate-float overflow-hidden rounded-3xl bg-card shadow-raised ring-1 ring-brand-100/70">
@@ -357,7 +357,7 @@ function ProductShot() {
 
       {/* Fix chip: what one click does. */}
       <div
-        className="absolute top-16 -right-10 animate-rise"
+        className="absolute top-16 -right-10 animate-rise max-md:top-10 max-md:-right-8"
         style={delay(980)}
       >
         <div
