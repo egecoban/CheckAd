@@ -29,11 +29,16 @@ export function disclosureLabelText(brandName: string, handle: string): string |
 export function fixCaption(caption: string, brandName: string, handle: string): string {
   const text = caption.trim();
   if (!text) return caption;
-  const h = handle.trim().replace(/^@+/, "");
-  const brand = brandName.trim();
-  const line = h ? `Reklam · @${h} tarafından sağlandı.` : brand ? `Reklam · ${brand}` : "Reklam";
+  const line = captionLine(brandName, handle);
   if (normalizeHandle(text).startsWith(normalizeHandle(line))) return caption;
   return `${line}\n${text}`;
+}
+
+/** The caption's first line that satisfies INF_001/002/003/006: "Reklam · @handle tarafından sağlandı." */
+export function captionLine(brandName: string, handle: string): string {
+  const h = handle.trim().replace(/^@+/, "");
+  const brand = brandName.trim();
+  return h ? `Reklam · @${h} tarafından sağlandı.` : brand ? `Reklam · ${brand}` : "Reklam";
 }
 
 export type LabelLayout = {
@@ -192,6 +197,7 @@ export type Suggestion = {
 };
 
 const SUGGESTION_ORDER = ["VID_001", "INF_004", "INF_005", "VID_002"];
+const CAPTION_RULES = ["INF_001", "INF_002", "INF_003", "INF_006"];
 
 /**
  * Reels fixes (spec §9): the video is not edited; each failing or risky rule gets one suggestion,
@@ -221,6 +227,15 @@ export function reelsSuggestions(violations: Violation[], brandName: string, han
         zone: String(v.measured?.zone ?? ""),
       }),
       time_s: v.ruleId === "VID_001" ? 0 : v.time_s,
+    });
+  }
+
+  // Caption rows (only there when a caption was given): one suggestion for all of them.
+  const caption = problems.find((v) => CAPTION_RULES.includes(v.ruleId));
+  if (caption) {
+    out.push({
+      ruleId: caption.ruleId,
+      text: fillTemplate(getRule("INF_001").messages.fix_caption, { line: captionLine(brandName, handle) }),
     });
   }
 

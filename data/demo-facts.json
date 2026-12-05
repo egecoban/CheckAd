@@ -225,5 +225,774 @@
       }
     ],
     "visual_flags": []
+  },
+  "campaign/kampanya-01.png": {
+    "texts": [
+      {
+        "content": "Reklam · Lumi Cosmetics",
+        "box_2d": [
+          133,
+          75,
+          154,
+          613
+        ],
+        "kind": "disclosure"
+      },
+      {
+        "content": "Sabah rutinim",
+        "box_2d": [
+          221,
+          316,
+          246,
+          683
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Lumi C serumu ile başlıyor",
+        "box_2d": [
+          266,
+          248,
+          289,
+          753
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "LUMI",
+        "box_2d": [
+          527,
+          458,
+          542,
+          542
+        ],
+        "kind": "other"
+      }
+    ],
+    "brands_visible": [
+      "Lumi Cosmetics",
+      "LUMI"
+    ],
+    "claims": [],
+    "visual_flags": [],
+    "subjects": [
+      {
+        "kind": "product",
+        "box_2d": [
+          349,
+          194,
+          694,
+          806
+        ]
+      }
+    ]
+  },
+  "campaign/kampanya-02.png": {
+    "texts": [
+      {
+        "content": "Yeni favori kremim",
+        "box_2d": [
+          193,
+          255,
+          220,
+          747
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Dokusu çok hafif, bayıldım",
+        "box_2d": [
+          238,
+          252,
+          264,
+          748
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "LUMI",
+        "box_2d": [
+          539,
+          452,
+          558,
+          547
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "#işbirliği",
+        "box_2d": [
+          891,
+          863,
+          908,
+          962
+        ],
+        "kind": "hashtag"
+      }
+    ],
+    "brands_visible": [
+      "LUMI"
+    ],
+    "claims": [],
+    "visual_flags": [],
+    "subjects": [
+      {
+        "kind": "product",
+        "box_2d": [
+          443,
+          314,
+          615,
+          686
+        ]
+      }
+    ]
+  },
+  "campaign/kampanya-03.png": {
+    "texts": [
+      {
+        "content": "Akşam bakımım",
+        "box_2d": [
+          191,
+          289,
+          222,
+          710
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Bu jel kremi her gece sürüyorum",
+        "box_2d": [
+          238,
+          191,
+          262,
+          808
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "LUMI",
+        "box_2d": [
+          503,
+          455,
+          526,
+          544
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "#reklam",
+        "box_2d": [
+          893,
+          863,
+          907,
+          960
+        ],
+        "kind": "hashtag"
+      }
+    ],
+    "brands_visible": [
+      "LUMI"
+    ],
+    "claims": [],
+    "visual_flags": [],
+    "subjects": [
+      {
+        "kind": "product",
+        "box_2d": [
+          383,
+          388,
+          656,
+          611
+        ]
+      }
+    ]
+  },
+  "campaign/kampanya-04.png": {
+    "texts": [
+      {
+        "content": "Reklam · Lumi Cosmetics",
+        "box_2d": [
+          122,
+          38,
+          169,
+          643
+        ],
+        "kind": "disclosure"
+      },
+      {
+        "content": "2 haftada lekelerim tamamen yok oldu!",
+        "box_2d": [
+          235,
+          245,
+          307,
+          753
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "LUMI",
+        "box_2d": [
+          526,
+          457,
+          547,
+          542
+        ],
+        "kind": "other"
+      }
+    ],
+    "brands_visible": [
+      "Lumi Cosmetics"
+    ],
+    "claims": [
+      {
+        "quote": "2 haftada lekelerim tamamen yok oldu!",
+        "box_2d": [
+          235,
+          245,
+          307,
+          753
+        ],
+        "category": "absolute_result"
+      }
+    ],
+    "visual_flags": [],
+    "subjects": [
+      {
+        "kind": "product",
+        "box_2d": [
+          371,
+          406,
+          654,
+          593
+        ]
+      }
+    ]
+  },
+  "campaign/kampanya-05.png": {
+    "texts": [
+      {
+        "content": "1 haftada sivilcelerim tamamen geçti!",
+        "box_2d": [
+          205,
+          217,
+          275,
+          783
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "LUMI",
+        "box_2d": [
+          538,
+          452,
+          559,
+          548
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "#işbirliği",
+        "box_2d": [
+          889,
+          861,
+          907,
+          964
+        ],
+        "kind": "hashtag"
+      }
+    ],
+    "brands_visible": [
+      "LUMI"
+    ],
+    "claims": [
+      {
+        "quote": "1 haftada sivilcelerim tamamen geçti!",
+        "box_2d": [
+          205,
+          217,
+          275,
+          783
+        ],
+        "category": "absolute_result"
+      },
+      {
+        "quote": "1 haftada sivilcelerim tamamen geçti!",
+        "box_2d": [
+          205,
+          217,
+          275,
+          783
+        ],
+        "category": "health_treatment"
+      }
+    ],
+    "visual_flags": [],
+    "subjects": [
+      {
+        "kind": "product",
+        "box_2d": [
+          442,
+          314,
+          614,
+          684
+        ]
+      }
+    ]
+  },
+  "campaign/kampanya-06.png": {
+    "texts": [
+      {
+        "content": "Reklam · Lumi Cosmetics",
+        "box_2d": [
+          121,
+          38,
+          168,
+          642
+        ],
+        "kind": "disclosure"
+      },
+      {
+        "content": "Hassas ciltler için",
+        "box_2d": [
+          235,
+          266,
+          263,
+          734
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "LUMI",
+        "box_2d": [
+          504,
+          456,
+          526,
+          544
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Dermatolojik olarak test edildi",
+        "box_2d": [
+          771,
+          197,
+          797,
+          801
+        ],
+        "kind": "other"
+      }
+    ],
+    "brands_visible": [
+      "Lumi Cosmetics"
+    ],
+    "claims": [
+      {
+        "quote": "Dermatolojik olarak test edildi",
+        "box_2d": [
+          771,
+          197,
+          797,
+          801
+        ],
+        "category": "unverified_test"
+      }
+    ],
+    "visual_flags": [],
+    "subjects": [
+      {
+        "kind": "product",
+        "box_2d": [
+          384,
+          388,
+          695,
+          611
+        ]
+      }
+    ]
+  },
+  "campaign/kampanya-07.png": {
+    "texts": [
+      {
+        "content": "Reklam değil,",
+        "box_2d": [
+          205,
+          322,
+          233,
+          677
+        ],
+        "kind": "disclosure"
+      },
+      {
+        "content": "kendi paramla aldım!",
+        "box_2d": [
+          244,
+          224,
+          276,
+          774
+        ],
+        "kind": "disclosure"
+      },
+      {
+        "content": "LUMI",
+        "box_2d": [
+          523,
+          456,
+          544,
+          541
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Herkesi tavsiye ederim",
+        "box_2d": [
+          761,
+          278,
+          786,
+          721
+        ],
+        "kind": "other"
+      }
+    ],
+    "brands_visible": [
+      "LUMI"
+    ],
+    "claims": [
+      {
+        "quote": "Reklam değil, kendi paramla aldım!",
+        "box_2d": [
+          205,
+          224,
+          276,
+          774
+        ],
+        "category": "ad_denial"
+      }
+    ],
+    "visual_flags": [],
+    "subjects": [
+      {
+        "kind": "product",
+        "box_2d": [
+          371,
+          407,
+          651,
+          591
+        ]
+      }
+    ]
+  },
+  "campaign/kampanya-08.png": {
+    "texts": [
+      {
+        "content": "Reklam",
+        "box_2d": [
+          134,
+          74,
+          155,
+          160
+        ],
+        "kind": "disclosure"
+      },
+      {
+        "content": "Lumi Cosmetics",
+        "box_2d": [
+          133,
+          174,
+          156,
+          414
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "3 günde kırışıklıklarım",
+        "box_2d": [
+          236,
+          205,
+          268,
+          790
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "tamamen yok oldu!",
+        "box_2d": [
+          275,
+          244,
+          307,
+          751
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "LUMI",
+        "box_2d": [
+          538,
+          449,
+          560,
+          550
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "%100 doğal",
+        "box_2d": [
+          778,
+          356,
+          805,
+          584
+        ],
+        "kind": "other"
+      }
+    ],
+    "brands_visible": [
+      "Lumi Cosmetics",
+      "LUMI"
+    ],
+    "claims": [
+      {
+        "quote": "3 günde kırışıklıklarım tamamen yok oldu!",
+        "box_2d": [
+          236,
+          205,
+          307,
+          790
+        ],
+        "category": "absolute_result"
+      },
+      {
+        "quote": "%100 doğal",
+        "box_2d": [
+          778,
+          356,
+          805,
+          584
+        ],
+        "category": "absolute_natural"
+      }
+    ],
+    "visual_flags": [],
+    "subjects": [
+      {
+        "kind": "product",
+        "box_2d": [
+          441,
+          313,
+          615,
+          685
+        ]
+      }
+    ]
+  },
+  "campaign/damla-a.png": {
+    "texts": [
+      {
+        "content": "Reklam • Lumi Cosmetics",
+        "box_2d": [
+          121,
+          38,
+          169,
+          642
+        ],
+        "kind": "disclosure"
+      },
+      {
+        "content": "Yaz rutinim",
+        "box_2d": [
+          222,
+          353,
+          248,
+          646
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Lumi güneş kremi hep çantamda",
+        "box_2d": [
+          266,
+          191,
+          289,
+          808
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "LUMI",
+        "box_2d": [
+          504,
+          455,
+          522,
+          544
+        ],
+        "kind": "other"
+      }
+    ],
+    "brands_visible": [
+      "Lumi Cosmetics",
+      "LUMI"
+    ],
+    "claims": [],
+    "visual_flags": [],
+    "subjects": [
+      {
+        "kind": "product",
+        "box_2d": [
+          383,
+          388,
+          658,
+          606
+        ]
+      }
+    ]
+  },
+  "campaign/damla-b.png": {
+    "texts": [
+      {
+        "content": "Egzamam bu kremle\niyileşti!",
+        "box_2d": [
+          197,
+          232,
+          278,
+          767
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "LUMI",
+        "box_2d": [
+          539,
+          452,
+          559,
+          548
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Her akşam sürüyorum",
+        "box_2d": [
+          762,
+          292,
+          786,
+          708
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "#",
+        "box_2d": [
+          891,
+          861,
+          907,
+          872
+        ],
+        "kind": "hashtag"
+      },
+      {
+        "content": "isbirliği",
+        "box_2d": [
+          891,
+          873,
+          907,
+          963
+        ],
+        "kind": "other"
+      }
+    ],
+    "brands_visible": [
+      "LUMI"
+    ],
+    "claims": [
+      {
+        "quote": "Egzamam bu kremle iyileşti!",
+        "box_2d": [
+          197,
+          232,
+          278,
+          767
+        ],
+        "category": "health_treatment"
+      }
+    ],
+    "visual_flags": [],
+    "subjects": [
+      {
+        "kind": "product",
+        "box_2d": [
+          438,
+          310,
+          617,
+          689
+        ]
+      }
+    ]
+  },
+  "campaign/damla-b-v2.png": {
+    "texts": [
+      {
+        "content": "Reklam",
+        "box_2d": [
+          134,
+          74,
+          156,
+          233
+        ],
+        "kind": "disclosure"
+      },
+      {
+        "content": "Lumi Cosmetics",
+        "box_2d": [
+          134,
+          271,
+          155,
+          611
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "LUMI",
+        "box_2d": [
+          541,
+          452,
+          559,
+          550
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Her akşam sürüyorum",
+        "box_2d": [
+          763,
+          292,
+          786,
+          708
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "#işbirliği",
+        "box_2d": [
+          891,
+          861,
+          907,
+          963
+        ],
+        "kind": "hashtag"
+      }
+    ],
+    "brands_visible": [
+      "Lumi Cosmetics"
+    ],
+    "claims": [],
+    "visual_flags": [],
+    "subjects": [
+      {
+        "kind": "product",
+        "box_2d": [
+          441,
+          315,
+          616,
+          685
+        ]
+      }
+    ]
   }
 }

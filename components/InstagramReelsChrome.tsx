@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * Purely illustrative: the rule engine uses the JSON zones.
  */
 export function InstagramReelsChrome({
-  account = "demo_icerik",
+  account = "azragenc",
   visible,
 }: {
   account?: string;

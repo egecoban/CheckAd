@@ -64,9 +64,16 @@ export type ClaimQuote = {
   time_s?: number;
 };
 
+/** Input tokens Gemini reports per kind of content (usageMetadata.promptTokensDetails). */
+export type InputTokens = { video: number; audio: number; image: number; text: number };
+
 export type AnalyzeMeta = {
   model: string;
   ms: number;
+  /** What Gemini actually took in: shows the frames and the sound were processed. */
+  tokens?: InputTokens;
+  /** Frames per second sampled from a video (Gemini's default is 1). */
+  fps?: number;
 };
 
 export type AnalyzeResponse =
@@ -96,8 +103,13 @@ export type Claim = {
   category: string;
 };
 
+/** A sentence heard in the video and the second it starts. */
+export type SpokenLine = { t: number; text: string };
+
 /** Facts extracted by Gemini from a Reels video. No decisions here. */
 export type ReelsFacts = {
+  /** Everything said in the video, sentence by sentence (shown as proof that the audio was heard; no rule reads it). */
+  transcript?: SpokenLine[];
   duration_s: number;
   onscreen_texts: OnscreenText[];
   spoken_disclosure: SpokenDisclosure;

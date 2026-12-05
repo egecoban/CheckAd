@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Figtree, Geist_Mono } from "next/font/google";
 import { AppShell } from "@/components/AppShell";
@@ -22,7 +23,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="tr" className={`${figtree.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full">
-        <AppShell>{children}</AppShell>
+        {/* AppShell reads the pathname: on dynamic routes (/campaigns/[id], /i/[handle]) that is only known at request time. */}
+        <Suspense fallback={null}>
+          <AppShell>{children}</AppShell>
+        </Suspense>
       </body>
     </html>
   );

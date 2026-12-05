@@ -50,6 +50,14 @@ işaretleyen, ilgili maddeyi ve gerçek bir Reklam Kurulu emsalini gösteren ve 
 2. **Reels videosu** (15–30 sn)
    Yükle → Analiz → Video oynatıcı + zaman çizelgesi (ibare ne zaman görünüyor, riskli cümleler saniyesiyle) → işarete tıklayınca video o saniyeye atlar
 3. **PDF uyum raporu:** `window.print()` + print CSS. Sonuçlar + zaman damgası.
+4. **Kampanya panosu + influencer ekranı (iki pencere, 6 Aralık 2026):** `/campaigns` (liste + yeni kampanya), `/campaigns/[id]` (pano),
+   `/i/[handle]?c=[id]` (influencer'ın telefon ekranı), `/demo` (ikisi yan yana iframe). Pencereler IndexedDB + `BroadcastChannel("checkad")` ile anlık senkron
+   (`lib/campaign/store.ts`; mesaj yalnızca `{type,id}`). Submission durumları ve geçişler saf `transition()`'da (`lib/campaign/model.ts`):
+   fail yoksa `ready` (warn engel değil), tüm fail'ler `agentFixable` (data/rules.json; yalnız INF_*, Reels asla) ve ibare eksik/okunmuyorsa ajan etiketi çizer,
+   yeniden okur → `agent_fixed` (Onayla → `approved`), değilse `needs_revision` → mesaj (SEND_REVISION) → influencer revize yollar (v+1, aynı thread).
+   İşleme yalnızca panoda (`lib/campaign/processor.ts`, `navigator.locks` ile tek işlemci, 2 paralel). Kanıt dosyası, denetim dosyası kampanya bazlı.
+   Demo (`?demo=1`): ayarlar `data/demo-campaign.json` (seed id'leri `lumi-yaz`, `damlademirci`; havuz; süreler), görseller `scripts/make-campaign.mjs`,
+   kayıtlı Gemini çıktısı `demo-facts.json`. Shift+R / “Demo'yu sıfırla”. Gerçek yüklemeler her zaman canlı okunur. Eski `/campaign` → `/campaigns`.
 
 ### MVP'de YOK (dokunma; bazıları sadece vizyon slaydında)
 
@@ -367,6 +375,7 @@ Olumsuzlanmış ibare de sayılmaz: "reklam değil", "reklam falan değil", "#re
 - **INF_005:** Disclosure kutusunun `maxOverlapRatio`'dan fazlası arayüz bölgesinde → `fail`.
 - **INF_006:** Yalnızca caption doluysa çalışır. Caption'daki ilk disclosure kelimesinin **bittiği** karakter indeksi `> captionVisibleChars` → `fail` ("'Reklam' ibaresi '...devamı' kesiminden sonra kalıyor; kullanıcı görmeden geçebilir"). Caption'da disclosure hiç yoksa INF_006 çalışmaz (INF_001 zaten `fail`).
 - **VID_001:** İlk disclosure `start_s > maxStartSec` ise veya ekranda kalma süresi `< minVisibleSec` ise → `fail`. Ekrandaki disclosure kutusu için INF_004/INF_005 de çalıştırılır (`instagram_reels` bölgeleri; kontrast ölçümü `start_s` anındaki video karesinden).
+- **Reels caption (5 Aralık 2026):** Opsiyonel. Doluysa INF_001/003/006 açıklamaya, INF_002 açıklama + ekran yazılarına uygulanır; boşsa Reels eskisi gibi değerlendirilir. Öneri: açıklamanın ilk satırı “Reklam · @marka tarafından sağlandı.”
 - **VID_002:** `spoken_disclosure.present = false` → `warn` ("Yalnızca sesli paylaşımlarda zorunludur; videoda da önerilir").
 - **VID_003:** Söylenen `claims` CLM_* kurallarıyla değerlendirilir (aşağıda); satır kutu yerine saniyeyi gösterir (`time_s` = kategorideki ilk iddianın `t` değeri), alıntılar saniyeleriyle listelenir ("0:07'deki “…”"). Zaman çizelgesinde işaret ve düzeltme önerisi iddia başına birer tane.
 - **CLM_* (riskli ifadeler, story + Reels ortak, `lib/rules/claims.ts`):**
@@ -412,7 +421,7 @@ Videoda: `<video>` elementini ilgili saniyeye sarıp karesi canvas'a çizilir, a
 
 ## 11. Demo verisi
 
-Kurgusal marka **Lumi Cosmetics**, kurgusal hesap **@demo_icerik**. Gerçek marka/kişi kullanılmaz.
+Kurgusal marka **Lumi Cosmetics**, kurgusal hesap **@azragenc**. Gerçek marka/kişi kullanılmaz.
 
 - `story-bad.png` (1080×1920): sağ altta yanıt alanında küçük, düşük kontrastlı "#işbirliği". "Reklam/Tanıtım" yok, marka adı yok.
   Ekibin gerçek görseli gelene kadar `scripts/make-test-story.mjs` ile üretilen yer tutucular kullanılıyor ("Örnek story ile dene" = `story-test.png`):
@@ -444,6 +453,7 @@ Kurgusal marka **Lumi Cosmetics**, kurgusal hesap **@demo_icerik**. Gerçek mark
 - **M4:** Story düzeltme + tekrar analiz → yeşil (demo modunda yedekli).
 - **M5:** Reels: video Facts + VID_001–003 + `VideoTimeline`. **Önce zaman damgası hassasiyetini test et.**
 - **M6:** `/report`, UI cilası, README.
+- **M8 (5–6 Aralık 2026):** Kampanya panosu `/campaigns` + influencer ekranı `/i/[handle]`, iki pencereli demo (§3 madde 4).
 - **M7 (5 Aralık 2026):** Hibrit riskli ifade kontrolü: story görselinde ve Reels'te CLM_* kuralları (karar: `docs/HIBRIT-IDDIA-KONTROLU.md`).
 
 ## 14. Kurallar (Claude Code için)

@@ -1,0 +1,64 @@
+{
+  "_note": "İki pencereli demo (?demo=1). Kampanyalar, influencer'lar ve hesaplar kurgusaldır. Görseller scripts/make-campaign.mjs ile üretilir; Gemini çıktıları gerçek çağrılardan kaydedilmiştir (data/demo-facts.json, data/demo-reels-facts.json). Sonuçlar burada yazmaz: her içerik kural motorundan, piksel ölçümünden ve ajanın düzeltmesinden geçer.",
+  "campaigns": [
+    {
+      "id": "lumi-yaz",
+      "name": "Lumi Yaz Kampanyası",
+      "advertiser": "Lumi Cosmetics",
+      "handle": "lumicosmetics",
+      "influencers": ["damlademirci", "nisaakgun", "aysegulkaraoglan", "ozanyalcin", "egemenilerigelen", "nevaakburak", "oyaungan"],
+      "createdAt": "2026-12-01T09:00:00.000Z"
+    },
+    {
+      "id": "lumi-kis",
+      "name": "Lumi Kış Kampanyası",
+      "advertiser": "Lumi Cosmetics",
+      "handle": "lumicosmetics",
+      "influencers": ["oyaungan", "nevaakburak", "damlademirci"],
+      "createdAt": "2026-11-10T09:00:00.000Z"
+    }
+  ],
+  "_assets": "Dosya yolu (public/demo altında) → içerik türü ve kayıtlı Gemini çıktısının anahtarı. revision: influencer “Revize yolla”ya bastığında demo modunda seçilen hazır v2 dosyası.",
+  "assets": {
+    "campaign/damla-a.png": { "assetType": "story", "facts": "campaign/damla-a.png" },
+    "campaign/damla-b.png": { "assetType": "story", "facts": "campaign/damla-b.png", "revision": "campaign/damla-b-v2.png" },
+    "campaign/damla-b-v2.png": { "assetType": "story", "facts": "campaign/damla-b-v2.png" },
+    "campaign/kampanya-01.png": { "assetType": "story", "facts": "campaign/kampanya-01.png" },
+    "campaign/kampanya-02.png": { "assetType": "story", "facts": "campaign/kampanya-02.png" },
+    "campaign/kampanya-03.png": { "assetType": "story", "facts": "campaign/kampanya-03.png" },
+    "campaign/kampanya-04.png": { "assetType": "story", "facts": "campaign/kampanya-04.png" },
+    "campaign/kampanya-06.png": { "assetType": "story", "facts": "campaign/kampanya-06.png" },
+    "campaign/kampanya-07.png": { "assetType": "story", "facts": "campaign/kampanya-07.png" },
+    "reels-bad.mp4": { "assetType": "reels", "facts": "reels-bad.mp4" }
+  },
+  "_seed": "Sıfırlamada kurulan içerikler: Lumi Kış'ın birkaç içeriği (panoda kısa bir analizden geçer).",
+  "seed": [
+    { "campaignId": "lumi-kis", "influencer": "oyaungan", "asset": "campaign/kampanya-01.png" },
+    { "campaignId": "lumi-kis", "influencer": "nevaakburak", "asset": "campaign/kampanya-06.png" },
+    { "campaignId": "lumi-kis", "influencer": "damlademirci", "asset": "campaign/damla-a.png" }
+  ],
+  "_starter": "Influencer ekranındaki “Demo: 2 story gönder” butonu.",
+  "starter": {
+    "campaignId": "lumi-yaz",
+    "influencer": "damlademirci",
+    "assets": ["campaign/damla-a.png", "campaign/damla-b.png"]
+  },
+  "_pool": "Starter'dan startDelayMs sonra diğer influencer'ların içerikleri gapMs aralığında rastgele arayla panoya düşer.",
+  "pool": {
+    "startDelayMs": 1000,
+    "gapMs": [300, 600],
+    "items": [
+      { "influencer": "nisaakgun", "asset": "campaign/kampanya-02.png" },
+      { "influencer": "oyaungan", "asset": "campaign/kampanya-01.png" },
+      { "influencer": "aysegulkaraoglan", "asset": "campaign/kampanya-03.png" },
+      { "influencer": "ozanyalcin", "asset": "reels-bad.mp4" },
+      { "influencer": "egemenilerigelen", "asset": "campaign/kampanya-07.png" },
+      { "influencer": "nevaakburak", "asset": "campaign/kampanya-06.png" },
+      { "influencer": "ozanyalcin", "asset": "campaign/kampanya-04.png" }
+    ]
+  },
+  "_timing": "Demo içeriklerinin “analiz” süresi (ms, aralıktan rastgele): adımlar bu sürede tiklenir. seedAnalysisMs: sıfırlamadaki içerikler. fixMs: ajanın etiket çizip yeniden okuma adımlarının her biri.",
+  "analysisMs": [1500, 3000],
+  "seedAnalysisMs": [250, 500],
+  "fixMs": 700
+}

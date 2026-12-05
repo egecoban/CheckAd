@@ -1,0 +1,53 @@
+{
+  "_note": "Kurgusal demo kampanyası (scripts/make-campaign.mjs). Marka ve hesaplar gerçek değildir.",
+  "name": "Lumi Yaz Kampanyası",
+  "brandName": "Lumi Cosmetics",
+  "handle": "lumicosmetics",
+  "items": [
+    {
+      "file": "campaign/kampanya-01.png",
+      "influencer": "@oyaungan",
+      "kind": "story"
+    },
+    {
+      "file": "campaign/kampanya-02.png",
+      "influencer": "@nisaakgun",
+      "kind": "story"
+    },
+    {
+      "file": "campaign/kampanya-03.png",
+      "influencer": "@aysegulkaraoglan",
+      "kind": "story"
+    },
+    {
+      "file": "campaign/kampanya-04.png",
+      "influencer": "@ozanyalcin",
+      "kind": "story"
+    },
+    {
+      "file": "campaign/kampanya-05.png",
+      "influencer": "@egemenilerigelen",
+      "kind": "story"
+    },
+    {
+      "file": "campaign/kampanya-06.png",
+      "influencer": "@nevaakburak",
+      "kind": "story"
+    },
+    {
+      "file": "campaign/kampanya-07.png",
+      "influencer": "@egemenilerigelen",
+      "kind": "story"
+    },
+    {
+      "file": "campaign/kampanya-08.png",
+      "influencer": "@damlademirci",
+      "kind": "story"
+    },
+    {
+      "file": "reels-bad.mp4",
+      "influencer": "@azragenc",
+      "kind": "reels"
+    }
+  ]
+}

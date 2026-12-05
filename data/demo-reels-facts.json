@@ -37,6 +37,42 @@
         "quote": "İki haftada kırışıklıklarım tamamen yok oldu.",
         "category": "absolute_result"
       }
+    ],
+    "transcript": [
+      {
+        "t": 0,
+        "text": "Merhaba, bugün size yeni favori serumumu göstereceğim."
+      },
+      {
+        "t": 3,
+        "text": "Dokusu çok hafif."
+      },
+      {
+        "t": 4,
+        "text": "İki haftada kırışıklıklarım tamamen yok oldu."
+      },
+      {
+        "t": 6,
+        "text": "Sabah akşam iki damla yeterli."
+      },
+      {
+        "t": 7,
+        "text": "Linki profilimde, mutlaka deneyin."
+      }
     ]
+  },
+  "_readings": {
+    "_note": "Kaydın alındığı gerçek Gemini çağrısının bilgisi (model, süre, girdi token'ları). Demo modunda 'Gemini ne gördü, ne duydu' kartında gösterilir.",
+    "reels-bad.mp4": {
+      "model": "gemini-3.5-flash-lite",
+      "ms": 4605,
+      "tokens": {
+        "video": 910,
+        "audio": 0,
+        "image": 0,
+        "text": 814
+      },
+      "fps": 1
+    }
   }
 }

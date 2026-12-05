@@ -3,6 +3,8 @@ import rulesData from "@/data/rules.json";
 export type RuleDef = {
   id: string;
   package: string;
+  /** The campaign agent can fix it itself (label on the image, disclosure at the start of the caption). */
+  agentFixable: boolean;
   title: string;
   /** Short label for chips on the image. */
   short: string;

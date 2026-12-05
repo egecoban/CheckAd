@@ -8,8 +8,10 @@ import {
   TEXT_KINDS,
   VISUAL_FLAGS,
   type Claim,
+  type InputTokens,
   type OnscreenText,
   type ReelsFacts,
+  type SpokenLine,
   type StoryClaim,
   type StoryFacts,
   type StorySubject,
@@ -267,6 +269,7 @@ Return:
   - "start_s": the first second the text is visible. "end_s": the last second it is visible.
   - "box_2d": a TIGHT box around the glyphs only while the text is visible, as [ymin, xmin, ymax, xmax], each an integer normalized to 0-1000 relative to the full video frame.
   - If the same text disappears and appears again later, return a separate item for each appearance.
+- "transcript": EVERY sentence spoken in the audio, in order, verbatim in its original language without translating or correcting. "t": the second the sentence starts, "text": the sentence. Empty array if nobody speaks. Song lyrics count only if clearly sung by the person in the video.
 - "spoken_disclosure": whether anyone in the audio SAYS that the video is an advertisement or a promotion (for example the words "reklam" or "tanıtım"). If so: present=true, "start_s" the second it is said, "quote" the exact words. Otherwise present=false, start_s=null, quote=null. On-screen text does not count here.
 - "claims": every SPOKEN sentence that makes one of the risky claims listed below. Do not judge legality.
   - "t": the second the sentence starts. "quote": the sentence verbatim in its original language, without translating.
@@ -299,6 +302,15 @@ const reelsSchema: Schema = {
         propertyOrdering: ["content", "start_s", "end_s", "box_2d"],
       },
     },
+    transcript: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: { t: { type: Type.NUMBER }, text: { type: Type.STRING } },
+        required: ["t", "text"],
+        propertyOrdering: ["t", "text"],
+      },
+    },
     spoken_disclosure: {
       type: Type.OBJECT,
       properties: {
@@ -323,8 +335,8 @@ const reelsSchema: Schema = {
       },
     },
   },
-  required: ["duration_s", "onscreen_texts", "spoken_disclosure", "claims"],
-  propertyOrdering: ["duration_s", "onscreen_texts", "spoken_disclosure", "claims"],
+  required: ["duration_s", "onscreen_texts", "transcript", "spoken_disclosure", "claims"],
+  propertyOrdering: ["duration_s", "onscreen_texts", "transcript", "spoken_disclosure", "claims"],
 };
 
 const seconds = (n: unknown): number | null => {
@@ -376,7 +388,17 @@ export function parseReelsFacts(raw: unknown): ReelsFacts {
   }
   claims.sort((x, y) => x.t - y.t);
 
-  return { duration_s, onscreen_texts, spoken_disclosure, claims };
+  const transcript: SpokenLine[] = [];
+  if (Array.isArray(obj.transcript)) {
+    for (const l of obj.transcript as Array<Record<string, unknown>>) {
+      const t = seconds(l?.t);
+      const text = typeof l?.text === "string" ? l.text.trim() : "";
+      if (t !== null && text) transcript.push({ t, text });
+    }
+  }
+  transcript.sort((x, y) => x.t - y.t);
+
+  return { duration_s, onscreen_texts, spoken_disclosure, claims, transcript };
 }
 
 /**
@@ -391,6 +413,17 @@ export const INLINE_VIDEO_MAX_BYTES = 14 * 1024 * 1024;
 function videoFps(): number | undefined {
   const fps = Number(process.env.GEMINI_VIDEO_FPS);
   return Number.isFinite(fps) && fps > 0 && fps <= 24 ? fps : undefined;
+}
+
+/** Gemini's input token counts by modality (VIDEO, AUDIO, IMAGE, TEXT). */
+export function inputTokens(details: { modality?: string; tokenCount?: number }[] | undefined): InputTokens | undefined {
+  if (!details?.length) return undefined;
+  const out: InputTokens = { video: 0, audio: 0, image: 0, text: 0 };
+  for (const d of details) {
+    const key = d.modality?.toLowerCase() as keyof InputTokens | undefined;
+    if (key && key in out) out[key] += d.tokenCount ?? 0;
+  }
+  return out;
 }
 
 /** Uploads a large video to the Files API and waits until Gemini has processed it. */
@@ -442,7 +475,13 @@ export async function extractReelsFacts(video: { data: Buffer; mimeType: string 
     } catch {
       throw new Error("Gemini yanıtı JSON olarak okunamadı.");
     }
-    return { facts: parseReelsFacts(raw), model, upload: inline ? "inline" : "files" } as const;
+    return {
+      facts: parseReelsFacts(raw),
+      model,
+      upload: inline ? "inline" : "files",
+      tokens: inputTokens(response.usageMetadata?.promptTokensDetails),
+      fps: fps ?? 1,
+    } as const;
   } finally {
     if (uploaded?.name) await ai.files.delete({ name: uploaded.name }).catch(() => undefined);
   }

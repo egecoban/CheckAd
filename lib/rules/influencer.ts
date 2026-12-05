@@ -15,6 +15,8 @@ export type StoryContext = {
   handle: string;
   /** Optional post caption. Empty string when not given. */
   caption: string;
+  /** Reels caption check: INF_001 looks at the caption only (VID_001 judges the video itself). */
+  captionOnly?: boolean;
   /**
    * Text/background contrast measured in the browser for each image text box (key: boxKey).
    * Undefined until the measurement has run.
@@ -293,7 +295,7 @@ export function inf001(
   );
 
   const parts: MessagePart[] = [];
-  if (!imgFound) parts.push({ key: "fail_image" });
+  if (!imgFound && !ctx.captionOnly) parts.push({ key: "fail_image" });
   if (caption && !capFound) parts.push({ key: "fail_caption" });
 
   if (parts.length === 0) {

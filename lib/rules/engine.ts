@@ -181,10 +181,43 @@ export function evaluateReels(ctx: ReelsContext): Violation[] {
     vid001(ctx, { ...disclosure, insufficientTags: inf001Params.insufficientTags, ...vid001Params }),
     atFirst(inf004(frame, { ...disclosure, ...inf004Params })),
     atFirst(inf005(frame, { ...disclosure, maxOverlapRatio: inf005Params.maxOverlapRatio, zones })),
+    ...reelsCaptionOutcomes(ctx, inf001Params, disclosure),
     vid002(ctx),
     ...vid003(ctx, claimsConfig(), reelsDenials(ctx.facts)),
   ];
   return outcomes.map(toViolation);
+}
+
+/** Rule ids the Reels caption adds to the checklist when a caption is given. */
+export const REELS_CAPTION_RULE_IDS = ["INF_001", "INF_002", "INF_003", "INF_006"] as const;
+
+/**
+ * Reels caption (optional): the disclosure must be in it (INF_001), first among the tags (INF_003) and
+ * before "...devamı" (INF_006). The advertiser's name (INF_002) may be in the caption or on screen.
+ * No caption → no rows, so a Reels without one is judged as before.
+ */
+function reelsCaptionOutcomes(
+  ctx: ReelsContext,
+  inf001Params: Parameters<typeof inf001>[1],
+  disclosure: DisclosureConfig,
+): RuleOutcome[] {
+  const caption = ctx.caption?.trim() ?? "";
+  if (!caption) return [];
+  const empty = { texts: [], brands_visible: [], claims: [], visual_flags: [] };
+  const base: StoryContext = { facts: empty, brandName: ctx.brandName, handle: ctx.handle, caption, captionOnly: true };
+  const onScreen: StoryContext = {
+    ...base,
+    facts: { ...empty, texts: ctx.facts.onscreen_texts.map((o) => ({ content: o.content, box_2d: o.box_2d, kind: "other" as const })) },
+  };
+  const inf006Params = getRule("INF_006").params as { captionVisibleChars: number; captionVisibleLines: number };
+  // Rows about the caption point at no spot in the video.
+  const noBox = (o: RuleOutcome): RuleOutcome => ({ ...o, box_2d: undefined });
+  return [
+    inf001(base, inf001Params),
+    noBox(inf002(onScreen, getRule("INF_002").params as Parameters<typeof inf002>[1])),
+    inf003(base, disclosure),
+    inf006(base, { ...disclosure, ...inf006Params }),
+  ];
 }
 
 /**

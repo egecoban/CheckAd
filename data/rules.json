@@ -1,9 +1,11 @@
 {
   "_note": "Kural metinleri, madde numaraları ve eşikler. Kod buradan okur. interpretation=true olan eşikler yönetmelikte sayısal değildir; CheckAd yorumudur ve ayarlanabilir. Dayanaklar: docs/MEVZUAT.md. CLM_* kuralları story ve Reels için ortaktır: Gemini iddiayı bir kategoriye (data/claim-categories.json) atar, durum (fail/warn) yalnızca buradaki params.status'tan gelir.",
+  "_agentFixable": "agentFixable=true: kampanya ajanının fix.ts ile gerçekten düzeltebildiği kurallar (görsele “Reklam · Marka” etiketi, caption'ın başına ibare). Reels'te video düzenlenmediği için hiçbir kural ajanca düzeltilmez; CLM_* iddiaları influencer düzeltir.",
   "rules": [
     {
       "id": "INF_001",
       "package": "influencer",
+      "agentFixable": true,
       "title": "\"Reklam\" veya \"Tanıtım\" ibaresi",
       "short": "Reklam ibaresi",
       "summary": "Paylaşımda “Reklam” ya da “Tanıtım” kelimesi açıkça yazmalı. #işbirliği, #ad, #sponsored bunun yerine geçmez.",
@@ -84,12 +86,14 @@
         "pass": "\"{found}\" ibaresi var.",
         "fail_image": "Görselde \"Reklam\" veya \"Tanıtım\" ibaresi yok.",
         "fail_caption": "Açıklamada (caption) \"Reklam\" veya \"Tanıtım\" ibaresi yok.",
+        "fix_caption": "Açıklamanın ilk satırına “{line}” yazın; diğer etiketler (#, @) sonra gelsin.",
         "insufficient": "{tags} bu ibarenin yerine geçmez; yönetmelik yalnızca \"Reklam\" veya \"Tanıtım\" kelimesini kabul ediyor."
       }
     },
     {
       "id": "INF_002",
       "package": "influencer",
+      "agentFixable": true,
       "title": "Reklam verenin adı",
       "short": "Reklam veren",
       "summary": "Reklam verenin adı ya da “@marka tarafından sağlandı.” gibi yönetmelikteki kalıplardan biri yer almalı.",
@@ -118,6 +122,7 @@
     {
       "id": "INF_003",
       "package": "influencer",
+      "agentFixable": true,
       "title": "İbare diğer etiketlerden önce",
       "short": "Etiket sırası",
       "summary": "İbare, paylaşımdaki diğer etiketlerden önce gelmeli.",
@@ -140,6 +145,7 @@
     {
       "id": "INF_004",
       "package": "influencer",
+      "agentFixable": true,
       "title": "Arka fondan ayırt edilebilir, okunabilir büyüklükte",
       "short": "Okunabilirlik",
       "summary": "İbare arka plandan ayırt edilebilir ve okunabilir büyüklükte olmalı.",
@@ -169,6 +175,7 @@
     {
       "id": "INF_005",
       "package": "influencer",
+      "agentFixable": true,
       "title": "Platform arayüzüyle çakışmama",
       "short": "Arayüz çakışması",
       "summary": "İbare, platformun kendi arayüz öğelerinin altında kalmamalı.",
@@ -194,6 +201,7 @@
     {
       "id": "INF_006",
       "package": "influencer",
+      "agentFixable": true,
       "title": "Açıklamada ilk bakışta görünür",
       "short": "Caption görünürlüğü",
       "summary": "Açıklamadaki ibare, “...devamı”na basmadan görülebilmeli.",
@@ -215,6 +223,7 @@
     {
       "id": "VID_001",
       "package": "video",
+      "agentFixable": false,
       "title": "İbare videonun başında görünür",
       "short": "Videoda ibare",
       "summary": "Videoda “Reklam” ibaresi ilk saniyelerde görünmeli ve yeterince ekranda kalmalı.",
@@ -243,6 +252,7 @@
     {
       "id": "VID_002",
       "package": "video",
+      "agentFixable": false,
       "title": "Sesli ibare",
       "short": "Sesli ibare",
       "summary": "Sesli paylaşımlarda yayının başında ibare sesli olarak da söylenmeli.",
@@ -259,6 +269,7 @@
     {
       "id": "CLM_000",
       "package": "claims",
+      "agentFixable": false,
       "title": "Riskli ifadeler",
       "short": "Riskli ifade",
       "summary": "Kesin sonuç, tedavi, uzman onayı ya da bahis gibi riskli ifadeler işaretlenir; hukuki inceleme önerilir.",
@@ -279,11 +290,13 @@
         "list_more": "{list} ve {n} ifade daha",
         "fix_video": "{atKi} “{quote}” cümlesini kesin veya yeniden çekin."
       },
-      "_rewrite": "params.rewrite: düzeltme önizlemesinde riskli cümlenin yerine yazılan şablon ({brand} = reklam veren). Boş = ifade kaldırılır. Kullanıcı metni düzenleyebilir; yeni metin Gemini ile yeniden okunur."
+      "_rewrite": "params.rewrite: düzeltme önizlemesinde riskli cümlenin yerine yazılan şablon ({brand} = reklam veren). Boş = ifade kaldırılır. Kullanıcı metni düzenleyebilir; yeni metin Gemini ile yeniden okunur.",
+      "_evidence": "params.evidence: kampanya panosunda marka bu kategori için kanıt dosyası (test raporu, uzman yazısı) ekleyebilir; satır pass olur ve messages.evidence gösterilir. İnkâr, bahis, tedavi ve kazanç vaadi kanıtla temizlenmez."
     },
     {
       "id": "CLM_DENIAL",
       "package": "claims",
+      "agentFixable": false,
       "title": "Reklam olduğunu inkâr eden ifade",
       "short": "Reklam inkârı",
       "summary": "Reklam olan bir paylaşımda \"reklam değil\" demek reklamı gizler.",
@@ -308,6 +321,7 @@
     {
       "id": "CLM_GAMBLING",
       "package": "claims",
+      "agentFixable": false,
       "title": "Bahis/şans oyunu içeriği",
       "short": "Bahis içeriği",
       "summary": "Bahis, casino, slot ya da jackpot tanıtan ifadeler ve görseller hukuki inceleme gerektirir.",
@@ -333,6 +347,7 @@
     {
       "id": "CLM_TREATMENT",
       "package": "claims",
+      "agentFixable": false,
       "title": "Hastalık tedavi/önleme iddiası",
       "short": "Tedavi iddiası",
       "summary": "Bir hastalığı tedavi ettiği ya da önlediği iddiası hukuki inceleme gerektirir.",
@@ -356,6 +371,7 @@
     {
       "id": "CLM_EARNINGS",
       "package": "claims",
+      "agentFixable": false,
       "title": "Kolay ya da kesin kazanç vaadi",
       "short": "Kazanç vaadi",
       "summary": "Kolay, kesin ya da hızlı para kazanma vaadi aldatıcı sayılabilir.",
@@ -379,6 +395,7 @@
     {
       "id": "CLM_URGENCY",
       "package": "claims",
+      "agentFixable": false,
       "title": "Aciliyet ya da gizlilik baskısı",
       "short": "Aciliyet baskısı",
       "summary": "Hemen harekete geçmeye ya da gizliliğe yönlendiren ifadeler aldatıcı sayılabilir.",
@@ -402,6 +419,7 @@
     {
       "id": "CLM_RESULT",
       "package": "claims",
+      "agentFixable": false,
       "title": "Kesin ve hızlı sonuç iddiası",
       "short": "Kesin sonuç",
       "summary": "“Tamamen yok oldu”, “2 günde” gibi kesin ve hızlı sonuç iddiaları ispatlanabilir olmalı.",
@@ -416,15 +434,18 @@
       "params": {
         "category": "absolute_result",
         "status": "warn",
-        "rewrite": "Benim deneyimim; sonuçlar kişiden kişiye değişebilir."
+        "rewrite": "Benim deneyimim; sonuçlar kişiden kişiye değişebilir.",
+        "evidence": true
       },
       "messages": {
-        "found": "{quotes} kesin sonuç iddiası içeriyor. Kanıtlanamıyorsa aldatıcı reklam sayılabilir; hukuki inceleme önerilir."
+        "found": "{quotes} kesin sonuç iddiası içeriyor. Kanıtlanamıyorsa aldatıcı reklam sayılabilir; hukuki inceleme önerilir.",
+        "evidence": "{quotes} için kanıt dosyası eklendi ({file}). Belge sonucu desteklediği sürece yayına uygundur; hukuki inceleme önerilir."
       }
     },
     {
       "id": "CLM_EXPERT",
       "package": "claims",
+      "agentFixable": false,
       "title": "Doktor/uzman/akademik unvan atfı",
       "short": "Uzman atfı",
       "summary": "Doktor, uzman ya da akademik unvan atfı ispatlanabilir olmalı.",
@@ -439,15 +460,18 @@
       "params": {
         "category": "professional_endorsement",
         "status": "warn",
-        "rewrite": "Kendi tercihimle kullanıyorum."
+        "rewrite": "Kendi tercihimle kullanıyorum.",
+        "evidence": true
       },
       "messages": {
-        "found": "{quotes} doktor, uzman ya da akademik unvan tavsiyesine dayanıyor. Bu tür ifadelerin ispatlanabilir olması gerekir; hukuki inceleme önerilir."
+        "found": "{quotes} doktor, uzman ya da akademik unvan tavsiyesine dayanıyor. Bu tür ifadelerin ispatlanabilir olması gerekir; hukuki inceleme önerilir.",
+        "evidence": "{quotes} için kanıt dosyası eklendi ({file}). Uzman onayı belgelendiği sürece yayına uygundur; hukuki inceleme önerilir."
       }
     },
     {
       "id": "CLM_NATURAL",
       "package": "claims",
+      "agentFixable": false,
       "title": "Mutlak doğallık/zararsızlık iddiası",
       "short": "Mutlak doğallık",
       "summary": "“%100 doğal”, “tamamen zararsız” gibi mutlak ifadeler ispatlanabilir olmalı.",
@@ -462,15 +486,18 @@
       "params": {
         "category": "absolute_natural",
         "status": "warn",
-        "rewrite": "İçerik listesi ambalajda yer alıyor."
+        "rewrite": "İçerik listesi ambalajda yer alıyor.",
+        "evidence": true
       },
       "messages": {
-        "found": "{quotes} mutlak doğallık ya da zararsızlık iddiası içeriyor. Kanıtlanamıyorsa aldatıcı reklam sayılabilir; hukuki inceleme önerilir."
+        "found": "{quotes} mutlak doğallık ya da zararsızlık iddiası içeriyor. Kanıtlanamıyorsa aldatıcı reklam sayılabilir; hukuki inceleme önerilir.",
+        "evidence": "{quotes} için kanıt dosyası eklendi ({file}). Belge içerik iddiasını desteklediği sürece yayına uygundur; hukuki inceleme önerilir."
       }
     },
     {
       "id": "CLM_TEST",
       "package": "claims",
+      "agentFixable": false,
       "title": "Test ya da kanıt iddiası",
       "short": "Test iddiası",
       "summary": "“Klinik olarak kanıtlanmış” gibi test iddiaları belgeyle ispatlanabilir olmalı.",
@@ -485,10 +512,12 @@
       "params": {
         "category": "unverified_test",
         "status": "warn",
-        "rewrite": "Ürün bilgileri {brand} sayfasında."
+        "rewrite": "Ürün bilgileri {brand} sayfasında.",
+        "evidence": true
       },
       "messages": {
-        "found": "{quotes} test ya da bilimsel kanıt iddiası içeriyor. Belgeyle ispatlanamıyorsa aldatıcı reklam sayılabilir; hukuki inceleme önerilir."
+        "found": "{quotes} test ya da bilimsel kanıt iddiası içeriyor. Belgeyle ispatlanamıyorsa aldatıcı reklam sayılabilir; hukuki inceleme önerilir.",
+        "evidence": "{quotes} için kanıt dosyası eklendi ({file}). Belge iddiayı desteklediği sürece yayına uygundur; hukuki inceleme önerilir."
       }
     }
   ]

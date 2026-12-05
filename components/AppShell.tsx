@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Clapperboard, House, Smartphone, type LucideIcon } from "lucide-react";
+import { Clapperboard, House, KanbanSquare, Smartphone, type LucideIcon } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/utils";
 
@@ -22,10 +22,13 @@ const NAV: { title?: string; items: NavItem[] }[] = [
       { href: "/reels", label: "Reels", icon: Clapperboard },
     ],
   },
+  { title: "Kampanya", items: [{ href: "/campaigns", label: "Kampanya panosu", icon: KanbanSquare }] },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  // The influencer's phone screen and the two-window demo page have no app chrome.
+  if (pathname.startsWith("/i/") || pathname === "/demo") return <>{children}</>;
 
   return (
     <div className="flex min-h-screen max-lg:flex-col">
@@ -38,7 +41,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {NAV.flatMap((g) => g.items)
             .filter((item) => item.href !== "/")
             .map((item) => {
-              const active = pathname === item.href;
+              const active = pathname === item.href || (item.href === "/campaigns" && pathname.startsWith("/campaigns/"));
               const Icon = item.icon;
               return (
                 <Link
@@ -53,7 +56,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   )}
                 >
                   <Icon className="size-4" strokeWidth={2.2} aria-hidden />
-                  {item.label}
+                  <span className={cn(item.href === "/campaigns" && "max-[440px]:sr-only")}>
+                    {item.href === "/campaigns" ? "Kampanya" : item.label}
+                  </span>
                 </Link>
               );
             })}
@@ -78,7 +83,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </p>
               )}
               {group.items.map((item) => {
-                const active = pathname === item.href;
+                const active = pathname === item.href || (item.href === "/campaigns" && pathname.startsWith("/campaigns/"));
                 const Icon = item.icon;
                 const body = (
                   <>

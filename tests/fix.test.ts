@@ -141,7 +141,7 @@ describe("labelLayout: tags and long labels (review 2026-12-05)", () => {
   });
 
   it("splits a label too long for one line instead of shrinking below the readable size", () => {
-    const text = "Reklam · @demo_icerik tarafından sağlandı";
+    const text = "Reklam · @azragenc tarafından sağlandı";
     const wide = text.length * 60; // ~60px per char at a 100px bold font
     expect(labelFitsOneLine(W, H, wide)).toBe(false);
     const [a, b] = splitLabel(text);

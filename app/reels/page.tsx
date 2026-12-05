@@ -4,12 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Check, FileText, ListChecks, LoaderCircle, Plus, RotateCcw, Wand2, X } from "lucide-react";
 import { AnalysisSteps, REELS_STEPS, useAnalysisSteps } from "@/components/AnalysisSteps";
+import { GeminiReading } from "@/components/GeminiReading";
 import { PrecedentCard, SanctionNote } from "@/components/PrecedentCard";
 import { VideoTimeline } from "@/components/VideoTimeline";
 import { RuleChecklist, ViolationList } from "@/components/ViolationList";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import demoReelsFacts from "@/data/demo-reels-facts.json";
 import { reelsSuggestions } from "@/lib/fix";
 import { measureContrastInVideo } from "@/lib/measure";
@@ -18,7 +20,7 @@ import { reelsTimeline } from "@/lib/reels-view";
 import { reelsFrameTime, reportId } from "@/lib/report";
 import { saveReport, videoFrameToDataUrl } from "@/lib/report-store";
 import { getRule } from "@/lib/rules/config";
-import { evaluateReels, firstVideoDisclosure, REELS_RULE_IDS, summarize } from "@/lib/rules/engine";
+import { evaluateReels, firstVideoDisclosure, REELS_CAPTION_RULE_IDS, REELS_RULE_IDS, summarize } from "@/lib/rules/engine";
 import { clock } from "@/lib/rules/video";
 import { verdict } from "@/lib/story-view";
 import type { AnalyzeMeta, ReelsAnalyzeResponse, ReelsFacts, Violation } from "@/lib/types";
@@ -27,6 +29,8 @@ import { cn } from "@/lib/utils";
 /** Sample video for "Örnek Reels ile dene" (spec §11); its facts are recorded in data/demo-reels-facts.json. */
 const DEMO_SAMPLE = "reels-bad.mp4";
 const DEMO_FACTS = demoReelsFacts as unknown as Record<string, ReelsFacts | undefined>;
+/** The real Gemini call each demo record came from (model, time, input tokens). */
+const DEMO_READINGS = (demoReelsFacts as unknown as { _readings?: Record<string, AnalyzeMeta | undefined> })._readings ?? {};
 const VIDEO_TYPES = new Set(["video/mp4", "video/quicktime", "video/webm"]);
 const WINDOW_SEC = getRule("VID_001").params.maxStartSec as number;
 /** Clicking a moment starts playback slightly earlier, so the first word of a sentence is not cut. */
@@ -38,12 +42,15 @@ const seconds = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
 
 type Video = { file: File; url: string };
 
+const CAPTION_VISIBLE = getRule("INF_006").params.captionVisibleChars as number;
+
 export default function ReelsPage() {
   const [video, setVideo] = useState<Video | null>(null);
   /** Sample name ("reels-bad.mp4") or null for the user's own upload. */
   const [source, setSource] = useState<string | null>(null);
   const [brandName, setBrandName] = useState("Lumi Cosmetics");
   const [handle, setHandle] = useState("lumicosmetics");
+  const [caption, setCaption] = useState("");
   const [facts, setFacts] = useState<ReelsFacts | null>(null);
   const [meta, setMeta] = useState<AnalyzeMeta | null>(null);
   const [contrastByBox, setContrastByBox] = useState<Record<string, number> | undefined>();
@@ -193,11 +200,12 @@ export default function ReelsPage() {
     void v.play().catch(() => undefined);
   }
 
-  // Rules run in the browser: editing brand or handle updates the suggestions instantly, no new Gemini call.
+  // Rules run in the browser: editing brand, handle or caption updates the result instantly, no new Gemini call.
   const violations = useMemo(
-    () => (facts ? evaluateReels({ facts, brandName, handle, contrastByBox }) : null),
-    [facts, brandName, handle, contrastByBox],
+    () => (facts ? evaluateReels({ facts, brandName, handle, caption, contrastByBox }) : null),
+    [facts, brandName, handle, caption, contrastByBox],
   );
+  const captionLength = [...caption].length;
   const summary = violations ? summarize(violations) : null;
   const timeline = useMemo(
     () => (facts && violations ? reelsTimeline(facts, violations) : { bands: [], markers: [], collisionZone: null }),
@@ -303,6 +311,27 @@ export default function ReelsPage() {
             </div>
           </div>
 
+          <div className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between">
+              <Label htmlFor="caption">Açıklama (caption)</Label>
+              <span className="text-[13px] text-ink-soft">İsteğe bağlı</span>
+            </div>
+            <Textarea
+              id="caption"
+              rows={3}
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              placeholder="Reels’in altında görünecek açıklama metni"
+              aria-describedby="caption-help"
+            />
+            <p id="caption-help" className="flex justify-between gap-3 text-[13px] text-ink-soft">
+              <span>Instagram ilk {CAPTION_VISIBLE} karakteri ve 2 satırı gösterir.</span>
+              <span className={cn("shrink-0 tabular-nums", captionLength > CAPTION_VISIBLE && "font-semibold text-warn")}>
+                {captionLength}/{CAPTION_VISIBLE}
+              </span>
+            </p>
+          </div>
+
           <div className="flex flex-col gap-2.5 border-t border-brand-100 pt-5">
             <Button size="lg" onClick={analyze} disabled={!video || busy} className="w-full">
               {loading ? (
@@ -368,7 +397,10 @@ export default function ReelsPage() {
                 onSelect={(v: Violation) => v.time_s !== undefined && seek(v.time_s)}
               />
             ) : (
-              <RuleChecklist ruleIds={REELS_RULE_IDS} running={loading} />
+              <RuleChecklist
+                ruleIds={caption.trim() ? [...REELS_RULE_IDS.slice(0, 3), ...REELS_CAPTION_RULE_IDS, ...REELS_RULE_IDS.slice(3)] : REELS_RULE_IDS}
+                running={loading}
+              />
             )}
             <p className="border-t border-brand-100 bg-brand-50/50 px-5 py-3 text-[13px] text-ink-soft">
               Yayın öncesi ön kontroldür, hukuki görüş değildir.
@@ -408,6 +440,15 @@ export default function ReelsPage() {
                 ))}
               </ol>
             </article>
+          )}
+
+          {summary && facts && (
+            <GeminiReading
+              facts={facts}
+              reading={meta ?? (demo && source ? (DEMO_READINGS[source] ?? null) : null)}
+              demo={demo}
+              onSeek={seek}
+            />
           )}
 
           {precedents.map((p) => (

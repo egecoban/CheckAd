@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Hackathon demo runs with `next build && next start`; the dev badge must not show on stage either.
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

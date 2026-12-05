@@ -462,3 +462,39 @@ describe("CLM_DENIAL in Reels edge cases (review 2026-12-05)", () => {
     expect(row?.quotes?.map((q) => q.time_s)).toEqual([0, 10]);
   });
 });
+
+describe("Reels caption", () => {
+  const ids = (c: ReelsContext) => evaluateReels(c).map((v) => v.ruleId);
+  const status = (c: ReelsContext, id: string) => evaluateReels(c).find((v) => v.ruleId === id)?.status;
+
+  it("no caption: the Reels is judged as before, without caption rows", () => {
+    expect(ids(DEMO)).toEqual(ids({ ...DEMO, caption: "  " }));
+    expect(ids(DEMO)).not.toContain("INF_006");
+  });
+
+  it("a caption without the disclosure fails INF_001 on the caption only", () => {
+    const c = { ...DEMO, caption: "Yeni serumum çok iyi #işbirliği @lumicosmetics" };
+    const inf001 = evaluateReels(c).find((v) => v.ruleId === "INF_001")!;
+    expect(inf001.status).toBe("fail");
+    expect(inf001.message).toContain("Açıklamada");
+    expect(inf001.message).not.toContain("Görselde");
+    expect(status(c, "INF_002")).toBe("warn");
+    expect(status(c, "INF_006")).toBe("na");
+  });
+
+  it("a good first line passes every caption rule, and the brand on screen counts for INF_002", () => {
+    const c = { ...DEMO, caption: "Reklam · @lumicosmetics tarafından sağlandı.\nYeni serumum #cilt" };
+    for (const id of ["INF_001", "INF_002", "INF_003", "INF_006"]) expect(status(c, id)).toBe("pass");
+    const onScreen = ctx({ onscreen_texts: [text("Reklam · Lumi Cosmetics", 0, 5)] }, { caption: "#reklam güzel serum" });
+    expect(status(onScreen, "INF_002")).toBe("pass");
+  });
+
+  it("the disclosure after other tags or below “...devamı” fails, and one caption suggestion is given", () => {
+    const c = { ...DEMO, caption: `${"Bugün ".repeat(30)}#cilt #reklam` };
+    expect(status(c, "INF_003")).toBe("fail");
+    expect(status(c, "INF_006")).toBe("fail");
+    const s = reelsSuggestions(evaluateReels(c), "Lumi Cosmetics", "lumicosmetics").filter((x) => x.text.includes("Açıklamanın"));
+    expect(s).toHaveLength(1);
+    expect(s[0].text).toContain("“Reklam · @lumicosmetics tarafından sağlandı.”");
+  });
+});

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { parseReelsFacts, parseStoryFacts } = await import("@/lib/gemini");
+const { inputTokens, parseReelsFacts, parseStoryFacts } = await import("@/lib/gemini");
 
 const text = { content: "Merhaba", box_2d: [10, 10, 20, 20], kind: "other" };
 
@@ -71,5 +71,29 @@ describe("parseReelsFacts: claim categories", () => {
       ],
     });
     expect(f.claims).toEqual([{ t: 5, quote: "dermatoloğum önerdi", category: "professional_endorsement" }]);
+  });
+});
+
+describe("Reels transcript and input tokens", () => {
+  it("keeps spoken lines in order, drops broken ones; old recordings without a transcript get []", () => {
+    const f = parseReelsFacts({
+      duration_s: 9.5,
+      transcript: [{ t: 4, text: " İki haftada yok oldu. " }, { t: 0, text: "Merhaba" }, { t: "x", text: "bozuk" }, { t: 2, text: "" }],
+    });
+    expect(f.transcript).toEqual([
+      { t: 0, text: "Merhaba" },
+      { t: 4, text: "İki haftada yok oldu." },
+    ]);
+    expect(parseReelsFacts({ duration_s: 5 }).transcript).toEqual([]);
+  });
+
+  it("sums Gemini's token counts by modality", () => {
+    expect(inputTokens([{ modality: "TEXT", tokenCount: 112 }, { modality: "VIDEO", tokenCount: 910 }, { modality: "AUDIO", tokenCount: 304 }])).toEqual({
+      video: 910,
+      audio: 304,
+      image: 0,
+      text: 112,
+    });
+    expect(inputTokens(undefined)).toBeUndefined();
   });
 });

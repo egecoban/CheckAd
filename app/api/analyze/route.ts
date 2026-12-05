@@ -60,12 +60,12 @@ async function analyzeReels(file: File, signal: AbortSignal) {
   const started = Date.now();
   try {
     const data = Buffer.from(await file.arrayBuffer());
-    const { facts, model } = await extractReelsFacts({ data, mimeType: file.type }, signal);
+    const { facts, model, tokens, fps } = await extractReelsFacts({ data, mimeType: file.type }, signal);
     return Response.json({
       ok: true,
       assetType: "reels",
       facts,
-      meta: { model, ms: Date.now() - started },
+      meta: { model, ms: Date.now() - started, tokens, fps },
     } satisfies ReelsAnalyzeResponse);
   } catch (err) {
     return geminiError(err);

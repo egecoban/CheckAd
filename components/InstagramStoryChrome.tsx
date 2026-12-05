@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * uses data/ui-zones.json, and `highlight` tints the zone a disclosure collides with.
  */
 export function InstagramStoryChrome({
-  account = "demo_icerik",
+  account = "azragenc",
   visible,
   highlight,
 }: {

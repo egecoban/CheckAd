@@ -13,6 +13,8 @@ export type ReelsContext = {
   /** Advertiser name as typed by the user (used by fix suggestions, not by VID rules). */
   brandName: string;
   handle: string;
+  /** Optional Reels caption; when given, INF_001/002/003/006 run on it (spec §7). */
+  caption?: string;
   /**
    * Contrast measured in the browser on the video frame at the first disclosure's start_s (key: boxKey).
    * Undefined until the measurement has run.

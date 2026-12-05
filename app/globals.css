@@ -92,8 +92,10 @@
   --animate-rise: rise 760ms var(--ease-out-expo) both;
   --animate-row-in: row-in 520ms var(--ease-out-expo) both;
   --animate-pop: pop 560ms var(--ease-out-expo) both;
+  --animate-drawer-in: drawer-in 420ms var(--ease-out-expo) both;
   --animate-float: float 6s ease-in-out infinite;
   --animate-drift: drift 18s ease-in-out infinite alternate;
+  --animate-notify-in: notify-in 560ms var(--ease-out-expo) both;
 
   @keyframes scan {
     from { transform: translateY(0); }
@@ -111,6 +113,10 @@
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: none; }
   }
+  @keyframes drawer-in {
+    from { opacity: 0; transform: translateX(48px); }
+    to { opacity: 1; transform: none; }
+  }
   @keyframes pop {
     0% { opacity: 0; transform: scale(0.6); }
     60% { opacity: 1; transform: scale(1.08); }
@@ -123,6 +129,10 @@
   @keyframes drift {
     from { transform: translate3d(0, 0, 0) scale(1); }
     to { transform: translate3d(4%, -6%, 0) scale(1.12); }
+  }
+  @keyframes notify-in {
+    from { opacity: 0; transform: translateY(-120%); }
+    to { opacity: 1; transform: none; }
   }
   @keyframes shimmer {
     from { background-position: 200% 0; }

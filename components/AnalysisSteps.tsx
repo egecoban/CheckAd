@@ -20,6 +20,18 @@ export const REELS_STEPS: AnalysisStep[] = [
   { active: "Kurallar uygulanıyor", done: "Kurallar uygulandı", by: "code" },
 ];
 
+/** The campaign agent's own fix, after the story steps: label drawn on canvas, then the new image re-read. */
+export const FIX_STEPS: AnalysisStep[] = [
+  { active: "Etiket çiziliyor", done: "Etiket çizildi", by: "code" },
+  { active: "Yeniden okunuyor", done: "Yeniden okundu", by: "gemini" },
+];
+
+/** Steps of one campaign item; the fix steps appear once the agent starts fixing. */
+export function stepsFor(assetType: "story" | "reels", step = 0): AnalysisStep[] {
+  if (assetType === "reels") return REELS_STEPS;
+  return step >= STORY_STEPS.length ? [...STORY_STEPS, ...FIX_STEPS] : STORY_STEPS;
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const reducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -128,6 +140,33 @@ export function AnalysisSteps({ steps, current }: { steps: AnalysisStep[]; curre
         })}
       </ol>
       <span className="text-[13px]">Gemini yalnızca gerçekleri çıkarır; kararı CheckAd&apos;in kuralları verir.</span>
+    </span>
+  );
+}
+
+/** Compact progress for a board card: one segment per step and the active step's text. */
+export function MiniSteps({ steps, current }: { steps: AnalysisStep[]; current: number }) {
+  const active = steps[Math.min(Math.max(current, 0), steps.length - 1)];
+  return (
+    <span className="flex flex-col gap-1" aria-label={`Analiz: ${active.active}`}>
+      <span className="flex gap-1" aria-hidden>
+        {steps.map((s, i) => (
+          <span
+            key={s.active}
+            className={cn(
+              "h-1 flex-1 rounded-full transition-colors duration-300",
+              i < current ? "bg-pass-mark" : i === current ? "animate-pulse bg-brand-500" : "bg-brand-100",
+            )}
+          />
+        ))}
+      </span>
+      <span className="flex items-center gap-1.5 text-[12px] font-semibold text-brand-700">
+        <LoaderCircle className="size-3 animate-spin" strokeWidth={2.6} aria-hidden />
+        {active.active}
+        <span className={cn("rounded-full px-1.5 text-[10px] font-bold", active.by === "gemini" ? "bg-brand-100 text-brand-800" : "bg-ink text-white")}>
+          {active.by === "gemini" ? "Gemini" : "CheckAd"}
+        </span>
+      </span>
     </span>
   );
 }

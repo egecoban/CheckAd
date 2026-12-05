@@ -1,0 +1,46 @@
+{
+  "_note": "Kampanya panosu ayarları. Eşikler CheckAd yorumudur, ayarlanabilir.",
+  "insightMinItems": 3,
+  "denialMinItems": 2,
+  "concurrency": 2,
+  "_labelRules": "Ajan “Reklam · Marka” etiketini yalnızca bu kurallardan biri sorunluysa çizer: ibare yok, okunmuyor ya da arayüzün altında. İbare okunur durumdaysa (ör. “#REKLAM | @hesap”) üstüne ikinci bir “Reklam” yazılmaz; marka adı ya da sıra eksikse influencer'a mesaj gider.",
+  "labelRules": ["INF_001", "INF_004", "INF_005"],
+  "risk": {
+    "_note": "İçerik başına: ihlal (fail) 3 puan, riskli (warn) 1 puan. Kampanya puanı = toplam / (içerik sayısı × 3) × 100. Bir ihlal varsa seviye en az 'Yüksek'.",
+    "failPoints": 3,
+    "warnPoints": 1,
+    "levels": [
+      {
+        "min": 0,
+        "label": "Düşük",
+        "tone": "pass"
+      },
+      {
+        "min": 1,
+        "label": "Orta",
+        "tone": "warn"
+      },
+      {
+        "min": 34,
+        "label": "Yüksek",
+        "tone": "fail"
+      }
+    ]
+  },
+  "insights": {
+    "claim": "{n} içerikte aynı “{label}” iddiası var ({who}). Sorun büyük ihtimalle influencer'larda değil, kampanya brief'inde: brief'teki bu ifadeyi değiştirin, {n} içerik birden düzelir.",
+    "disclosure": "{n} içerikte reklam ibaresi eksik ya da yetersiz ({who}). Brief'e “Reklam · {brand}” etiketinin ilk karede, üst bölümde yer alması gerektiğini ekleyin.",
+    "denial": "{n} içerik paylaşımın reklam olmadığını söylüyor ({who}). Bu, örtülü reklam riskini kampanya geneline yayar; influencer'larla ayrıca konuşun."
+  },
+  "feedback": {
+    "intro": "Merhaba {influencer}, {brand} kampanyası için gönderdiğin {kind} yayından önce birkaç düzeltme gerektiriyor:",
+    "claim": "“{quote}” yerine “{rewrite}” yazabilir misin? ({title}, {article})",
+    "remove": "“{quote}” ifadesini çıkarabilir misin? ({title}, {article})",
+    "reels": "{text}",
+    "label": "İlk karede, üst bölümde “{label}” etiketi olsun.",
+    "brand": "Reklam ibaresinin yanında reklam verenin adı da geçsin: “{brand}”. Yalnızca @hesap yazmak yetmiyor ({article}).",
+    "order": "Reklam ibaresi diğer etiketlerden (#, @) önce gelsin ({article}).",
+    "rule": "{title} ({article})",
+    "outro": "Düzeltilmiş halini gönderdiğinde tekrar kontrol edip onaylayacağız. Teşekkürler!"
+  }
+}
