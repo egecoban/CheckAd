@@ -1,9 +1,10 @@
 [
+  { "id": "ad_denial", "description": "says or implies the post is not an ad, not sponsored or not paid, or that the product was bought with one's own money (\"reklam değil\", \"kimse para vermedi\", \"kendi paramla aldım\")" },
   { "id": "gambling", "description": "promotes betting, casino, slots or jackpots" },
   { "id": "health_treatment", "description": "claims to treat, cure or prevent a disease or medical condition" },
   { "id": "guaranteed_earnings", "description": "promises easy, certain or fast money (\"parayı katladım\", \"garantili kazanç\")" },
   { "id": "false_urgency", "description": "pressure to act immediately or secrecy (\"hemen girin\", \"kimse bilmezken\", \"son saatler\")" },
-  { "id": "absolute_result", "description": "certain, complete or very fast results (\"tamamen yok oldu\", \"2 günde\")" },
+  { "id": "absolute_result", "description": "certain, complete or very fast results (\"tamamen yok oldu\", \"2 günde\"); only saying how long one has used it (\"2 haftadır kullanıyorum\") is not a result" },
   { "id": "professional_endorsement", "description": "a doctor, dermatologist, expert, academic title or clinic recommends it" },
   { "id": "absolute_natural", "description": "absolute purity or safety (\"%100 doğal\", \"kimyasal içermez\", \"tamamen zararsız\")" },
   { "id": "unverified_test", "description": "claims of tests or proof (\"klinik olarak kanıtlanmış\", \"dermatolojik test edildi\")" }

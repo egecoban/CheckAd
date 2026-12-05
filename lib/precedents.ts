@@ -17,3 +17,8 @@ export function precedentsFor(ids: Iterable<string>): Precedent[] {
   const wanted = new Set(ids);
   return PRECEDENTS.filter((p) => wanted.has(p.id));
 }
+
+/** Precedents of the failing violations only (the sanction line is shown for violations, not warnings). */
+export function failPrecedents(violations: { status: string; precedentIds: string[] }[]): Precedent[] {
+  return precedentsFor(violations.filter((v) => v.status === "fail").flatMap((v) => v.precedentIds));
+}

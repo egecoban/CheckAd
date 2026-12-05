@@ -43,7 +43,8 @@ Yukarıdaki tablo şu düzeltmelerle uygulandı (geçerli olan bu bölümdür):
 
 - **Kategori adı `gambling`** (`illegal_gambling` değil). Gemini'ye yalnızca gözlem olarak tarif edilir ("promotes betting, casino, slots or jackpots"); yasallık ifadesi geçmez.
 - **CLM_GAMBLING `warn`** (tabloda `fail`). Mesaj: "Bahis/şans oyunu içeriği tespit edildi: {alıntılar}. Lisanslı bir operatöre ait değilse reklamı yasaktır; hukuki inceleme önerilir." Yalnızca `gambling_ui` varsa: "Görselde şans oyunu/bahis arayüzü var. …"
-- **`other_risk` / CLM_OTHER yok.** Gemini yalnızca listedeki 8 kategoriyi döndürür.
+- **`other_risk` / CLM_OTHER yok.** Gemini yalnızca listedeki 9 kategoriyi döndürür.
+- **CLM_DENIAL `fail` (eklendi 5 Aralık 2026):** "reklam falan değil" gibi reklamı inkâr eden ifade. Hem kod (olumsuzlanmış "reklam/tanıtım" satırları: görsel, caption, Reels ekran yazısı) hem Gemini (`ad_denial`: başka sözcüklerle ya da sesli inkâr) besler; aynı yeri gösterenler birleşir. Satır Instagram arayüzünün altında kalıyorsa mesaj bunu da söyler.
 - **Tek kategori kaynağı:** `data/claim-categories.json` (id + Gemini'ye gösterilen İngilizce tanım). Şemadaki enum ve prompt listesi buradan üretilir; `lib/types.ts`'te ayrı bir liste yok.
 - **Durum tek yerde:** fail/warn yalnızca `data/rules.json` → `params.status`. `claim-categories.json`'da `risk` alanı yok.
 - **Ortak kural seti:** CLM_* kuralları story ve Reels için ortak. Reels'te VID_003 aynı kuralları kutu yerine saniyeyle çalıştırır; `rules.json`'daki eski VID_003 kaydı kaldırıldı.

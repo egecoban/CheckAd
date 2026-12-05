@@ -1,7 +1,7 @@
 import { foldTr, numberLocative, tokenize } from "../turkish";
 import type { OnscreenText, ReelsFacts } from "../types";
 import { claimOutcomes, type ClaimItem, type ClaimsConfig } from "./claims";
-import { textHasDisclosure, type DisclosureConfig, type MessagePart, type RuleOutcome } from "./influencer";
+import { disclosureItems, type DisclosureConfig, type MessagePart, type RuleOutcome } from "./influencer";
 
 /**
  * Video rules (spec §7: VID_001–VID_003; VID_003 runs the shared CLM_* rules). Pure functions: Reels facts in, outcome out.
@@ -39,10 +39,17 @@ export function clockAt(s: number, ki = false): string {
   return `${clock(s)}'${numberLocative(spoken)}${ki ? "ki" : ""}`;
 }
 
-/** On-screen texts that contain "Reklam"/"Tanıtım", earliest first (same definition as INF_001). */
+/**
+ * On-screen texts that contain "Reklam"/"Tanıtım", earliest first (same definition as INF_001). Each text
+ * is read together with the overlays on screen at the same time, so "#reklam" next to "değil" is negated.
+ */
 export function videoDisclosures(facts: ReelsFacts, cfg: DisclosureConfig): OnscreenText[] {
-  return facts.onscreen_texts
-    .filter((t) => textHasDisclosure(t.content, cfg))
+  const all = facts.onscreen_texts;
+  return all
+    .filter((t) => {
+      const together = all.filter((o) => o.start_s < t.end_s && t.start_s < o.end_s);
+      return disclosureItems(together.includes(t) ? together : [...together, t], cfg).includes(t);
+    })
     .sort((a, b) => a.start_s - b.start_s);
 }
 
@@ -133,8 +140,16 @@ export function vid002(ctx: ReelsContext): RuleOutcome {
  * VID_003: risky spoken claims. Runs the CLM_* rules shared with the story (lib/rules/claims.ts), with each
  * row pointing at a second instead of a box: one row per category, the quotes listed with their times.
  */
-export function vid003(ctx: ReelsContext, cfg: Omit<ClaimsConfig, "formatQuote" | "passKey">): RuleOutcome[] {
-  const items: ClaimItem[] = ctx.facts.claims.map((c) => ({ quote: c.quote, category: c.category, time_s: c.t }));
+export function vid003(
+  ctx: ReelsContext,
+  cfg: Omit<ClaimsConfig, "formatQuote" | "passKey">,
+  /** Claims found by code, e.g. an on-screen "reklam değil" (CLM_DENIAL). */
+  extra: ClaimItem[] = [],
+): RuleOutcome[] {
+  const items: ClaimItem[] = [
+    ...ctx.facts.claims.map((c) => ({ quote: c.quote, category: c.category, time_s: c.t })),
+    ...extra,
+  ];
   return claimOutcomes(items, [], {
     ...cfg,
     formatQuote: (item) => `${clockAt(item.time_s ?? 0, true)} “${item.quote}”`,

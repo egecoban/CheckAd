@@ -21,6 +21,11 @@ export type StoryClaim = {
 };
 
 export const VISUAL_FLAGS = ["gambling_ui"] as const;
+
+/** What the image shows besides text, so CheckAd's label is not drawn over it (a fact, never a verdict). */
+export const SUBJECT_KINDS = ["face", "product"] as const;
+export type SubjectKind = (typeof SUBJECT_KINDS)[number];
+export type StorySubject = { kind: SubjectKind; box_2d: Box2D };
 export type VisualFlag = (typeof VISUAL_FLAGS)[number];
 
 /** Facts extracted by Gemini from a story image. No decisions here. */
@@ -29,6 +34,8 @@ export type StoryFacts = {
   brands_visible: string[];
   claims: StoryClaim[];
   visual_flags: VisualFlag[];
+  /** Faces and products in the image. Missing in recordings made before 2026-12-05. */
+  subjects?: StorySubject[];
 };
 
 /** "na" = not applicable (e.g. no caption given), shown grey, never counted as a pass. */

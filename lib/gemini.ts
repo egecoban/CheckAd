@@ -1,8 +1,10 @@
 import "server-only";
 import { FileState, GoogleGenAI, ThinkingLevel, Type, type Part, type Schema } from "@google/genai";
 import { normalizeBox } from "./box";
+import { modelChain, parseModelList, withModelFallback } from "./model-fallback";
 import { CLAIM_CATEGORY_IDS, claimCategoryPromptList } from "./claim-categories";
 import {
+  SUBJECT_KINDS,
   TEXT_KINDS,
   VISUAL_FLAGS,
   type Claim,
@@ -10,7 +12,9 @@ import {
   type ReelsFacts,
   type StoryClaim,
   type StoryFacts,
+  type StorySubject,
   type StoryText,
+  type SubjectKind,
   type TextKind,
   type VisualFlag,
 } from "./types";
@@ -27,6 +31,35 @@ const DEFAULT_MODEL = "gemini-3.5-flash";
 
 export function getModelName() {
   return process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+}
+
+/**
+ * Free-tier models tried in order when the main one is out of quota (429), overloaded (5xx) or gone (404).
+ * Checked 2026-12-05 against this project's request config (JSON schema + thinkingLevel) and the AI Studio
+ * free-tier limits; box = the test story's small "#işbirliği" tag (gemini-3.5-flash: [892,863,907,962]).
+ * - gemini-3.5-flash-lite, gemini-3.1-flash-lite: 500/day, 15/min; 2–4 s, box within ±5/1000; also
+ *   return faces/products well. First in line: fast and steady.
+ * - gemini-4-hydrogen: 20/day, 5/min; accurate (box [891,860,908,962]) but often busy: of 7 calls on
+ *   2026-12-05, 4 were 503 or took 12–30+ s. Kept behind the lite models.
+ * - gemini-3.6-flash: 20/day, 5/min (same family and limit as the main model).
+ * Same-file comparison on 2026-12-05 (5 demo stories ×2, reels-bad.mp4): 3.5-flash-lite gave the same
+ * decisions every run; 3.1-flash-lite read the Reels "#reklam" as on screen 0–10 s (really 6.8–8 s), so
+ * VID_001 passed a failing video: it is left out of the Reels chain. Hydrogen timed out on 3 of 5 stories
+ * at 12 s, so it goes last.
+ * Left out: gemini-3.7/3.8-flash and flash-latest (free, but 70–110 s), gemini-3-flash-preview (404 through
+ * the SDK), Pro models (no free tier), 2.5 models (closed to new keys), Gemma (no thinkingLevel).
+ * Override with GEMINI_FALLBACK_MODELS (comma-separated; "none" for no fallback; empty = this list).
+ */
+const DEFAULT_FALLBACK_MODELS = {
+  story: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-4-hydrogen"],
+  reels: ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-4-hydrogen"],
+} as const;
+
+/** The model chain for one request: GEMINI_MODEL (or the default), then the fallbacks for that asset type. */
+export function getModelChain(asset: "story" | "reels"): string[] {
+  const env = process.env.GEMINI_FALLBACK_MODELS?.trim();
+  const fallbacks = !env ? [...DEFAULT_FALLBACK_MODELS[asset]] : env.toLowerCase() === "none" ? [] : parseModelList(env);
+  return modelChain(getModelName(), fallbacks);
 }
 
 let client: GoogleGenAI | null = null;
@@ -61,7 +94,8 @@ Also list risky advertising claims in "claims". For each sentence in the image (
 - "category": one of
 ${claimCategoryPromptList("  ")}
 One sentence may appear once per category it matches. Do not judge legality and do not cite any law. Report only what is written. Empty array if none.
-"visual_flags": include "gambling_ui" if slot machines, casino games, jackpots or betting screens are shown. Empty array otherwise.`;
+"visual_flags": include "gambling_ui" if slot machines, casino games, jackpots or betting screens are shown. Empty array otherwise.
+"subjects": where the image's main visual subjects are: one item per clearly visible human face ("face") and per product, bottle or package shown ("product"), each with a box_2d around it, same format as above. Empty array if none.`;
 
 const box2dSchema: Schema = {
   type: Type.ARRAY,
@@ -106,9 +140,21 @@ const storySchema: Schema = {
       },
     },
     visual_flags: { type: Type.ARRAY, items: { type: Type.STRING, enum: [...VISUAL_FLAGS] } },
+    subjects: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          kind: { type: Type.STRING, enum: [...SUBJECT_KINDS] },
+          box_2d: box2dSchema,
+        },
+        required: ["kind", "box_2d"],
+        propertyOrdering: ["kind", "box_2d"],
+      },
+    },
   },
-  required: ["texts", "brands_visible", "claims", "visual_flags"],
-  propertyOrdering: ["texts", "brands_visible", "claims", "visual_flags"],
+  required: ["texts", "brands_visible", "claims", "visual_flags", "subjects"],
+  propertyOrdering: ["texts", "brands_visible", "claims", "visual_flags", "subjects"],
 };
 
 /**
@@ -116,7 +162,13 @@ const storySchema: Schema = {
  * claims/visual_flags become empty arrays (older recordings have neither); unknown categories are dropped.
  */
 export function parseStoryFacts(raw: unknown): StoryFacts {
-  const obj = (raw ?? {}) as { texts?: unknown; brands_visible?: unknown; claims?: unknown; visual_flags?: unknown };
+  const obj = (raw ?? {}) as {
+    texts?: unknown;
+    brands_visible?: unknown;
+    claims?: unknown;
+    visual_flags?: unknown;
+    subjects?: unknown;
+  };
   const texts: StoryText[] = [];
   if (Array.isArray(obj.texts)) {
     for (const t of obj.texts as Array<Record<string, unknown>>) {
@@ -149,28 +201,48 @@ export function parseStoryFacts(raw: unknown): StoryFacts {
     ? [...new Set(obj.visual_flags.filter((f): f is VisualFlag => VISUAL_FLAGS.includes(f as VisualFlag)))]
     : [];
 
-  return { texts, brands_visible, claims, visual_flags };
+  const subjects: StorySubject[] = [];
+  if (Array.isArray(obj.subjects)) {
+    for (const s of obj.subjects as Array<Record<string, unknown>>) {
+      const box = normalizeBox(s?.box_2d);
+      if (box && SUBJECT_KINDS.includes(s?.kind as SubjectKind)) subjects.push({ kind: s.kind as SubjectKind, box_2d: box });
+    }
+  }
+
+  return { texts, brands_visible, claims, visual_flags, subjects };
 }
 
-export async function extractStoryFacts(image: { base64: string; mimeType: string }) {
-  const model = getModelName();
-  const response = await getClient().models.generateContent({
-    model,
-    contents: [
-      {
-        role: "user",
-        parts: [{ inlineData: { data: image.base64, mimeType: image.mimeType } }, { text: STORY_PROMPT }],
+/**
+ * Time limits, kept under the pages' own timeouts (story 30 s, Reels 45 s): one model gets `attempt` ms,
+ * then the next is tried; after `budget` ms no new model is started. A slow free model (gemini-4-hydrogen
+ * once took >30 s on a story it read in 4 s before) then costs one attempt, not the whole request.
+ */
+const STORY_LIMITS = { attemptTimeoutMs: 12_000, budgetMs: 16_000 };
+const REELS_LIMITS = { attemptTimeoutMs: 20_000, budgetMs: 22_000 };
+
+export async function extractStoryFacts(image: { base64: string; mimeType: string }, signal?: AbortSignal) {
+  const ai = getClient();
+  const { value: response, model } = await withModelFallback(getModelChain("story"), (model, abortSignal) =>
+    ai.models.generateContent({
+      model,
+      contents: [
+        {
+          role: "user",
+          parts: [{ inlineData: { data: image.base64, mimeType: image.mimeType } }, { text: STORY_PROMPT }],
+        },
+      ],
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: storySchema,
+        // Extraction needs little reasoning; LOW roughly halves latency with the same boxes.
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        // No temperature override: newer Gemini models are tuned for the default and
+        // can loop at low temperatures, which would truncate the JSON.
+        abortSignal,
       },
-    ],
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: storySchema,
-      // Extraction needs little reasoning; LOW roughly halves latency with the same boxes.
-      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-      // No temperature override: newer Gemini models are tuned for the default and
-      // can loop at low temperatures, which would truncate the JSON.
-    },
-  });
+    }),
+    { ...STORY_LIMITS, signal },
+  );
 
   const text = response.text;
   if (!text) throw new Error("Gemini boş yanıt döndürdü.");
@@ -337,8 +409,7 @@ async function uploadVideo(ai: GoogleGenAI, data: Buffer, mimeType: string) {
   return file;
 }
 
-export async function extractReelsFacts(video: { data: Buffer; mimeType: string }) {
-  const model = getModelName();
+export async function extractReelsFacts(video: { data: Buffer; mimeType: string }, signal?: AbortSignal) {
   const ai = getClient();
   const fps = videoFps();
   const videoMetadata = fps ? { fps } : undefined;
@@ -350,15 +421,19 @@ export async function extractReelsFacts(video: { data: Buffer; mimeType: string 
     : { inlineData: { data: video.data.toString("base64"), mimeType: video.mimeType }, videoMetadata };
 
   try {
-    const response = await ai.models.generateContent({
-      model,
-      contents: [{ role: "user", parts: [videoPart, { text: REELS_PROMPT }] }],
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: reelsSchema,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-      },
-    });
+    const { value: response, model } = await withModelFallback(getModelChain("reels"), (model, abortSignal) =>
+      ai.models.generateContent({
+        model,
+        contents: [{ role: "user", parts: [videoPart, { text: REELS_PROMPT }] }],
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: reelsSchema,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          abortSignal,
+        },
+      }),
+      { ...REELS_LIMITS, signal },
+    );
     const text = response.text;
     if (!text) throw new Error("Gemini boş yanıt döndürdü.");
     let raw: unknown;

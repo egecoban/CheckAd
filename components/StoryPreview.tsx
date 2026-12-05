@@ -7,6 +7,7 @@ import { InstagramStoryChrome } from "@/components/InstagramStoryChrome";
 import { IPhoneFrame } from "@/components/IPhoneFrame";
 import { Button } from "@/components/ui/button";
 import type { Zone } from "@/lib/pixel";
+import type { Box2D } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const ACCEPT = "image/png,image/jpeg,image/webp";
@@ -24,6 +25,7 @@ export function StoryPreview({
   onFile,
   onDemo,
   collisionZone,
+  obstacles,
 }: {
   src: string | null;
   annotations: Annotation[];
@@ -34,6 +36,8 @@ export function StoryPreview({
   onDemo: () => void;
   /** UI zone the disclosure collides with (INF_005), tinted on the image. */
   collisionZone?: Zone | null;
+  /** Every text box Gemini read; label chips avoid covering them. */
+  obstacles?: Box2D[];
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -80,6 +84,7 @@ export function StoryPreview({
                 alt="Yüklenen story görseli"
                 annotations={scanning ? [] : annotations}
                 activeId={activeId}
+                obstacles={obstacles}
                 className="w-full"
                 imgClassName={cn(
                   "w-full rounded-[calc(var(--fh)*0.012)] transition-[filter] duration-500",

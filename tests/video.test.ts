@@ -100,6 +100,16 @@ describe("videoDisclosures", () => {
     expect(videoDisclosures(f, DISCLOSURE).map((t) => t.content)).toEqual(["Reklam · Lumi Cosmetics", "#reklam"]);
   });
 
+  it("reads '#reklam' and 'değil' on screen together, side by side, as negated", () => {
+    const left: Box2D = [100, 200, 140, 480];
+    const right: Box2D = [100, 520, 140, 700];
+    const together = facts({ onscreen_texts: [text("#reklam", 1, 5, left), text("değil", 1, 5, right)] });
+    expect(videoDisclosures(together, DISCLOSURE)).toEqual([]);
+    // Shown at different times, "değil" does not negate "#reklam".
+    const apart = facts({ onscreen_texts: [text("#reklam", 1, 5, left), text("değil", 6, 8, right)] });
+    expect(videoDisclosures(apart, DISCLOSURE).map((t) => t.content)).toEqual(["#reklam"]);
+  });
+
   it("finds look-alike tags", () => {
     const f = facts({ onscreen_texts: [text("#İşbirliği #ad", 18, 21)] });
     expect(videoInsufficientTags(f, P001.insufficientTags).map((w) => w.tag)).toEqual(["#İşbirliği", "#ad"]);
@@ -406,5 +416,49 @@ describe("reelsTimeline", () => {
     const { bands, markers } = reelsTimeline(c.facts, evaluateReels(c));
     expect(bands.map((b) => [b.tone, b.label])).toEqual([["pass", "Reklam ibaresi"]]);
     expect(markers.map((m) => [m.t, m.tone])).toEqual([[0.5, "pass"]]);
+  });
+});
+
+describe("CLM_DENIAL in Reels: on-screen \"reklam değil\" (2026-12-05)", () => {
+  it("fails at the second the text appears", () => {
+    const v = evaluateReels({
+      facts: {
+        duration_s: 10,
+        onscreen_texts: [{ content: "#reklam değil", start_s: 2, end_s: 5, box_2d: [100, 100, 140, 600] }],
+        spoken_disclosure: { present: false, start_s: null, quote: null },
+        claims: [],
+      },
+      brandName: "Lumi Cosmetics",
+      handle: "lumi",
+    });
+    const row = v.find((x) => x.ruleId === "CLM_DENIAL")!;
+    expect(row.status).toBe("fail");
+    expect(row.time_s).toBe(2);
+  });
+});
+
+describe("CLM_DENIAL in Reels edge cases (review 2026-12-05)", () => {
+  const base = { spoken_disclosure: { present: false, start_s: null, quote: null }, duration_s: 20 };
+  const run = (facts: Omit<ReelsFacts, "duration_s" | "spoken_disclosure">) =>
+    evaluateReels({ facts: { ...base, ...facts }, brandName: "Lumi", handle: "lumi" }).find((x) => x.ruleId === "CLM_DENIAL");
+
+  it("reads overlays on screen together (\"#reklam\" + \"değil\")", () => {
+    const row = run({
+      onscreen_texts: [
+        { content: "#reklam", start_s: 1, end_s: 4, box_2d: [500, 100, 530, 300] },
+        { content: "değil", start_s: 1, end_s: 4, box_2d: [500, 310, 530, 420] },
+      ],
+      claims: [],
+    });
+    expect(row?.quotes?.[0].quote).toBe("#reklam değil…");
+    expect(row?.time_s).toBe(1);
+  });
+
+  it("an unrelated spoken denial does not hide the on-screen one", () => {
+    const row = run({
+      onscreen_texts: [{ content: "reklam değil", start_s: 0, end_s: 20, box_2d: [100, 100, 140, 600] }],
+      claims: [{ t: 10, quote: "kendi paramla aldım", category: "ad_denial" }],
+    });
+    expect(row?.quotes?.map((q) => q.time_s)).toEqual([0, 10]);
   });
 });

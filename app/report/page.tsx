@@ -388,8 +388,11 @@ function Figure({ check, caption }: { check: ReportCheck; caption: string }) {
         src={check.image}
         alt={caption}
         annotations={annotations}
+        obstacles={check.texts}
+        legend
         className="overflow-visible rounded-lg ring-1 ring-brand-200"
-        imgClassName="w-[220px] rounded-lg print:w-[175px]"
+        // One width on screen and in print: chip spots are measured on screen.
+        imgClassName="w-[175px] rounded-lg"
       />
       <figcaption className="text-[14px] font-semibold">{caption}</figcaption>
     </figure>

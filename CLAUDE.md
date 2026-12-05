@@ -13,7 +13,7 @@ Bu bir üretim (production) projesi değil, **48 saatlik bir hackathon prototipi
 - **Basit tut:** Veritabanı, kimlik doğrulama, mikroservis, karmaşık state yönetimi, CI/CD, Docker gibi şeyler **kurulmaz**. Tek bir Next.js uygulaması yeterli.
 - **Demo verisi kontrollüdür:** Demo dosyalarını ekip hazırlar; sistemin bu dosyalarda kusursuz çalışması, rastgele girdilerde mükemmel çalışmasından daha önemlidir.
 - **Yedek plan:** Her sahne için Gemini çağrısı başarısız olursa önceden kaydedilmiş Facts JSON'u ile çalışabilen bir "demo modu" (`?demo=1`) olsun. Sahnede internet/API sorunu demoyu öldürmemeli.
-- **Yeni fikir eklemeden önce** kilometre taşlarının (§13) bitmiş olması gerekir. Cumartesi 20:00'den sonra yeni özellik yok, sadece hata düzeltme ve cila.
+- **Yeni fikir eklemeden önce** kilometre taşlarının (§13) bitmiş olması gerekir. Sabit bir "özellik dondurma" saati yok (5 Aralık 2026 kararı); demo akışını bozmadığı ve testler yeşil kaldığı sürece iyileştirme devam eder.
 
 ## 1. Ürün
 
@@ -239,6 +239,7 @@ type Violation = {
 | VID_002 | video | Sesli ibare | Yön. m. 23/A-5 (yalnızca sesli paylaşımlarda zorunlu) | videoda `warn` |
 | VID_003 | video | Riskli iddialar → CLM_* kurallarını saniyeyle çalıştırır (rules.json'da ayrı kaydı yok) | aşağıdaki CLM_* | |
 | CLM_000 | claims | Riskli ifadeler (özet; hiç iddia yoksa `pass`) | 6502 m. 61, Yön. m. 7, m. 7/5-g, m. 8/3, m. 27/3 | `maxQuotes: 3` |
+| CLM_DENIAL | claims | Reklam olduğunu inkâr eden ifade ("reklam falan değil"; kod + `ad_denial`), arayüz altında kalıyorsa mesajda söylenir | 6502 m. 61, Yön. m. 23/A ⚠️ | `fail` |
 | CLM_GAMBLING | claims | Bahis/şans oyunu içeriği (`gambling` ya da `gambling_ui`) | Yön. m. 27/3 ⚠️ | `warn` |
 | CLM_TREATMENT | claims | Hastalık tedavi/önleme iddiası (`health_treatment`) | Yön. m. 7, m. 8/3 | `fail` |
 | CLM_EARNINGS | claims | Kolay ya da kesin kazanç vaadi (`guaranteed_earnings`) | 6502 m. 61, Yön. m. 7 | `warn` |
@@ -269,6 +270,7 @@ Gemini yalnızca listedeki riskli iddiaları döndürür.
 
 ```json
 [
+  { "id": "ad_denial", "description": "says or implies the post is not an ad, not sponsored or not paid, or that the product was bought with one's own money (\"reklam değil\", \"kimse para vermedi\", \"kendi paramla aldım\")" },
   { "id": "gambling", "description": "promotes betting, casino, slots or jackpots" },
   { "id": "health_treatment", "description": "claims to treat, cure or prevent a disease or medical condition" },
   { "id": "guaranteed_earnings", "description": "promises easy, certain or fast money (\"parayı katladım\", \"garantili kazanç\")" },
@@ -368,6 +370,7 @@ Olumsuzlanmış ibare de sayılmaz: "reklam değil", "reklam falan değil", "#re
 - **VID_003:** Söylenen `claims` CLM_* kurallarıyla değerlendirilir (aşağıda); satır kutu yerine saniyeyi gösterir (`time_s` = kategorideki ilk iddianın `t` değeri), alıntılar saniyeleriyle listelenir ("0:07'deki “…”"). Zaman çizelgesinde işaret ve düzeltme önerisi iddia başına birer tane.
 - **CLM_* (riskli ifadeler, story + Reels ortak, `lib/rules/claims.ts`):**
   - Her kategori için **en fazla bir** satır (UI satırları `ruleId` ile anahtarlıyor). Aynı kategorideki alıntılar birleşir: en fazla 3 alıntı, kalanı "ve N ifade daha". Story'de satır ilk alıntının kutusunu (okuma sırası), Reels'te ilk alıntının saniyesini gösterir.
+  - CLM_DENIAL iki kaynaktan beslenir: kod, olumsuzlanmış "reklam/tanıtım" satırlarını bulur (görsel, caption, Reels ekran yazısı; INF_001'in olumsuzlama testi), Gemini başka sözcüklerle ya da sesli inkârı `ad_denial` olarak etiketler; aynı yeri gösterenler birleşir.
   - `visual_flags` içinde `gambling_ui` varsa ve `gambling` alıntısı yoksa kutusuz bir CLM_GAMBLING satırı ("Görselde şans oyunu/bahis arayüzü var. …").
   - Hiç riskli ifade yoksa tek satır: **CLM_000 `pass`** ("Görselde riskli ifade bulunmadı." / Reels'te "Videoda …").
   - Story'de CLM satırları INF satırlarının ardına eklenir; kontrol listesinde yalnızca CLM_000 "Riskli ifadeler" görünür.

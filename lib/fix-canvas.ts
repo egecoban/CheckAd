@@ -1,4 +1,4 @@
-import { labelLayout, type LabelLayout } from "./fix";
+import { LABEL, labelFitsOneLine, labelLayout, splitLabel, type LabelLayout, type LabelObstacle } from "./fix";
 
 /**
  * Browser only. Draws the disclosure label on the story (spec §9): white bold text on a 72% black
@@ -8,6 +8,8 @@ export async function drawDisclosureLabel(
   src: string,
   text: string,
   name: string,
+  /** The story's own text, faces and products: the label is placed where it covers none of them. */
+  obstacles: LabelObstacle[] = [],
 ): Promise<{ file: File; url: string; layout: LabelLayout; width: number; height: number }> {
   const img = new Image();
   img.src = src;
@@ -27,17 +29,22 @@ export async function drawDisclosureLabel(
   await document.fonts.load(`700 100px ${family}`).catch(() => undefined);
 
   ctx.font = `700 100px ${family}`;
-  const layout = labelLayout(width, height, ctx.measureText(text).width);
+  // Too long for one line at the smallest readable size (e.g. "@handle tarafından sağlandı"): two lines.
+  const lines = labelFitsOneLine(width, height, ctx.measureText(text).width) ? [text] : splitLabel(text);
+  const layout = labelLayout(width, height, lines.map((l) => ctx.measureText(l).width), obstacles);
 
   ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
   ctx.beginPath();
-  ctx.roundRect(layout.x, layout.y, layout.width, layout.height, layout.height / 2);
+  ctx.roundRect(layout.x, layout.y, layout.width, layout.height, (layout.fontSize * LABEL.heightFactor) / 2);
   ctx.fill();
 
   ctx.font = `700 ${layout.fontSize}px ${family}`;
   ctx.fillStyle = "#ffffff";
   ctx.textBaseline = "middle";
-  ctx.fillText(text, layout.x + layout.paddingX, layout.y + layout.height / 2);
+  const firstCentre = layout.y + (layout.fontSize * LABEL.heightFactor) / 2;
+  lines.forEach((line, i) =>
+    ctx.fillText(line, layout.x + layout.paddingX, firstCentre + i * layout.fontSize * LABEL.lineHeight),
+  );
 
   const blob = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Görsel oluşturulamadı."))), "image/png"),

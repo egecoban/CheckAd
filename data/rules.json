@@ -61,7 +61,7 @@
           "sekilde"
         ],
         "maxFillers": 3,
-        "_negationNote": "Disclosure kelimesinden sonra (aynı metin öğesinde, noktalama . , ! ? : · | ya da satır sonundan önce) en fazla maxFillers dolgu kelimesi atlanarak bir olumsuzluk kelimesi gelirse ibare sayılmaz: “reklam falan değil”. Bitişik hashtag de olumsuzdur: “#reklamdeğil”. Olumsuzluklar kök olarak eşleşir (“değil” → “değildir”), dolgu kelimeleri tam kelime olarak.",
+        "_negationNote": "Disclosure kelimesinden sonra (aynı metin öğesinde ya da aynı satırdaki bir sonraki öğenin başında; noktalama . , ! ? : · | ya da satır sonundan önce) en fazla maxFillers dolgu kelimesi atlanarak bir olumsuzluk kelimesi gelirse ibare sayılmaz: “reklam falan değil”. Bitişik hashtag de olumsuzdur: “#reklamdeğil”. Olumsuzluklar kök olarak eşleşir (“değil” → “değildir”), dolgu kelimeleri tam kelime olarak.",
         "insufficientTags": [
           "#işbirliği",
           "#işbirligi",
@@ -278,6 +278,29 @@
         "list_many": "{list} ve {last}",
         "list_more": "{list} ve {n} ifade daha",
         "fix_video": "{atKi} “{quote}” cümlesini kesin veya yeniden çekin."
+      }
+    },
+    {
+      "id": "CLM_DENIAL",
+      "package": "claims",
+      "title": "Reklam olduğunu inkâr eden ifade",
+      "short": "Reklam inkârı",
+      "summary": "Reklam olan bir paylaşımda \"reklam değil\" demek reklamı gizler.",
+      "boxLabels": {
+        "fail": "Reklam inkârı"
+      },
+      "article": "6502 m. 61, Yön. m. 23/A",
+      "_verify": "RG 33297 metninden teyit edilecek",
+      "_note": "İki kaynak: kod \"reklam/tanıtım\" kelimesinin olumsuzlandığı satırları bulur (INF_001'in olumsuzlama testi); Gemini başka sözcüklerle ya da sesli inkârı ad_denial kategorisiyle etiketler. Kontrol edilen içerik bir marka kampanyası olduğundan durum fail. Örtülü reklam yasağının madde numarası 6502 metninden ayrıca teyit edilecek.",
+      "interpretation": false,
+      "precedentIds": [],
+      "params": {
+        "category": "ad_denial",
+        "status": "fail"
+      },
+      "messages": {
+        "found": "{quotes} paylaşımın reklam olmadığını söylüyor. Bu bir marka kampanyası; reklamı reklam değilmiş gibi sunmak örtülü reklam sayılabilir ve izleyiciyi yanıltır. Bu ifadeyi kaldırın; hukuki inceleme önerilir.",
+        "found_hidden": "{quotes} paylaşımın reklam olmadığını söylüyor ve Instagram arayüzünün (“{zone}”) altında kalıyor. Bu bir marka kampanyası; reklamı reklam değilmiş gibi sunmak örtülü reklam sayılabilir ve izleyiciyi yanıltır. Bu ifadeyi kaldırın; hukuki inceleme önerilir."
       }
     },
     {

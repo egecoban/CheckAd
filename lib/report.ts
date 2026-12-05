@@ -1,5 +1,5 @@
 import { getRule } from "./rules/config";
-import type { Violation } from "./types";
+import type { Box2D, Violation } from "./types";
 
 /**
  * Compliance report (spec §1, item 3): a frozen copy of one story check, opened at /report and
@@ -10,6 +10,8 @@ export type ReportCheck = {
   /** The checked image as a JPEG data URL (stored, so the report survives leaving the page). */
   image: string;
   violations: Violation[];
+  /** Every text box Gemini read (label chips avoid covering them). Missing in older reports. */
+  texts?: Box2D[];
   caption: string;
   reading: { kind: "live"; model: string; ms: number } | { kind: "demo" };
 };
@@ -104,6 +106,11 @@ function isCheck(x: unknown): x is ReportCheck {
     c.image.startsWith("data:image/") &&
     Array.isArray(c.violations) &&
     c.violations.every(isViolation) &&
+    (c.texts === undefined ||
+      (Array.isArray(c.texts) &&
+        c.texts.every(
+          (b) => Array.isArray(b) && b.length === 4 && b.every((n) => typeof n === "number"),
+        ))) &&
     typeof c.caption === "string" &&
     !!c.reading &&
     (c.reading.kind === "demo" || c.reading.kind === "live")

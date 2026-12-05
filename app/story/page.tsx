@@ -14,21 +14,22 @@ import {
   Tag,
   X,
 } from "lucide-react";
-import { PrecedentCard } from "@/components/PrecedentCard";
+import { AnalysisSteps, STORY_STEPS, useAnalysisSteps } from "@/components/AnalysisSteps";
+import { PrecedentCard, SanctionNote } from "@/components/PrecedentCard";
 import { StoryPreview } from "@/components/StoryPreview";
 import { RuleChecklist, ViolationList } from "@/components/ViolationList";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { precedentsFor } from "@/lib/precedents";
+import { failPrecedents, precedentsFor, type Precedent } from "@/lib/precedents";
 import { getRule } from "@/lib/rules/config";
 import { reportId, type ReportCheck } from "@/lib/report";
 import { imageToDataUrl, saveReport } from "@/lib/report-store";
 import { groupAnnotations, verdict } from "@/lib/story-view";
 import { evaluateStory, STORY_RULE_IDS, summarize } from "@/lib/rules/engine";
 import demoFacts from "@/data/demo-facts.json";
-import { disclosureLabelText, fixCaption, labelAsFact } from "@/lib/fix";
+import { disclosureLabelText, fixCaption, labelAsFact, textObstacles } from "@/lib/fix";
 import { drawDisclosureLabel } from "@/lib/fix-canvas";
 import { measureContrastByBox } from "@/lib/measure";
 import { boxKey, type Zone } from "@/lib/pixel";
@@ -45,6 +46,8 @@ import { cn } from "@/lib/utils";
 
 type Prepared = Awaited<ReturnType<typeof resizeImage>>;
 
+/** A stalled Gemini call must not leave the spinner running; past this the recorded sample facts are used. */
+const ANALYZE_TIMEOUT_MS = 30_000;
 const DEMO_SAMPLE = "story-test.png";
 /** Recordings made before risky claims existed have no claims/visual_flags. */
 type RecordedStoryFacts = Omit<StoryFacts, "claims" | "visual_flags"> &
@@ -123,6 +126,7 @@ export default function StoryPage() {
   const [showBefore, setShowBefore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const steps = useAnalysisSteps(STORY_STEPS);
   const [fixing, setFixing] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
   /** True while a new upload is being resized; blocks checks so old results never land on it. */
@@ -218,8 +222,9 @@ export default function StoryPage() {
     setError(null);
     setFacts(null);
     setActiveId(null);
+    const forceDemo = new URLSearchParams(window.location.search).has("demo");
+    steps.start(forceDemo ? 500 : 3500);
     try {
-      const forceDemo = new URLSearchParams(window.location.search).has("demo");
       let read: {
         facts: StoryFacts;
         meta: AnalyzeMeta | null;
@@ -232,14 +237,20 @@ export default function StoryPage() {
           const body = new FormData();
           body.set("assetType", "story");
           body.set("file", img.file);
-          const res = await fetch("/api/analyze", { method: "POST", body });
+          const res = await fetch("/api/analyze", {
+            method: "POST",
+            body,
+            signal: AbortSignal.timeout(ANALYZE_TIMEOUT_MS),
+          });
           const data = (await res.json()) as AnalyzeResponse;
           if (data.ok)
             read = { facts: data.facts, meta: data.meta, demo: false };
           else apiError = data.error;
-        } catch {
+        } catch (err) {
           apiError =
-            "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.";
+            err instanceof DOMException && err.name === "TimeoutError"
+              ? `Görsel ${ANALYZE_TIMEOUT_MS / 1000} saniyede okunamadı. Biraz sonra tekrar deneyin.`
+              : "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.";
         }
       }
 
@@ -258,6 +269,9 @@ export default function StoryPage() {
         return;
       }
 
+      // Facts are in; from here on CheckAd's own code decides.
+      await steps.advanceTo(steps.total - 1);
+
       // Pixel contrast is measured here, in the browser, never asked of the model (spec §8).
       let measured: Record<string, number> = {};
       try {
@@ -268,11 +282,13 @@ export default function StoryPage() {
       } catch {
         // INF_004 then reports that contrast could not be measured.
       }
+      await steps.advanceTo(steps.total);
       setContrastByBox(measured);
       setFacts(read.facts);
       setMeta(read.meta);
       setDemo(read.demo);
     } finally {
+      steps.stop();
       setLoading(false);
     }
   }
@@ -296,6 +312,10 @@ export default function StoryPage() {
         image.url,
         text,
         "story-duzeltilmis.png",
+        [
+          ...textObstacles(facts.texts),
+          ...(facts.subjects ?? []),
+        ],
       );
       const label = labelAsFact(drawn.layout, drawn.width, drawn.height, text);
       const fixedImage: Prepared = {
@@ -342,9 +362,11 @@ export default function StoryPage() {
         violations: Violation[],
         text: string,
         m: AnalyzeMeta | null,
+        read: StoryFacts | null,
       ): Promise<ReportCheck> => ({
         image: await imageToDataUrl(img.url),
         violations,
+        texts: read?.texts.map((t) => t.box_2d) ?? [],
         caption: text,
         reading: m
           ? { kind: "live", model: m.model, ms: m.ms }
@@ -357,7 +379,7 @@ export default function StoryPage() {
         createdAt: now.toISOString(),
         brandName: brandName.trim(),
         handle: handle.trim(),
-        after: await check(image, after, caption, meta),
+        after: await check(image, after, caption, meta, facts),
         before:
           before && beforeViolations
             ? await check(
@@ -365,6 +387,7 @@ export default function StoryPage() {
                 beforeViolations,
                 before.caption,
                 before.meta,
+                before.facts,
               )
             : null,
       });
@@ -422,6 +445,10 @@ export default function StoryPage() {
     hovered?.box_2d && hovered.status !== "na" ? boxKey(hovered.box_2d) : null;
   const collision = summary?.sorted.find(
     (v) => v.ruleId === "INF_005" && v.status === "fail",
+  );
+  const textBoxes = useMemo(
+    () => shown.facts?.texts.map((t) => t.box_2d),
+    [shown.facts],
   );
   const collisionZone =
     STORY_ZONES.find((z) => z.name === collision?.measured?.zone) ?? null;
@@ -590,6 +617,7 @@ export default function StoryPage() {
             annotations={annotations}
             activeId={activeBox}
             collisionZone={collisionZone}
+            obstacles={textBoxes}
             scanning={loading || fixing}
             disabled={busy}
             onFile={(f) => loadFile(f)}
@@ -606,8 +634,10 @@ export default function StoryPage() {
             <ResultsHeader
               loading={loading || fixing}
               fixing={fixing}
+              step={steps.current}
               error={error}
               summary={summary}
+              sanctions={summary ? failPrecedents(summary.sorted) : []}
               meta={shown.meta}
               demo={shown.demo}
               viewingBefore={!!viewing}
@@ -718,8 +748,10 @@ function BeforeAfter({
 function ResultsHeader({
   loading,
   fixing,
+  step,
   error,
   summary,
+  sanctions,
   meta,
   demo,
   viewingBefore,
@@ -730,8 +762,12 @@ function ResultsHeader({
 }: {
   loading: boolean;
   fixing: boolean;
+  /** Active analysis step (see useAnalysisSteps). */
+  step: number;
   error: string | null;
   summary: ReturnType<typeof summarize> | null;
+  /** Precedents of the failing rules, for the sanction line. */
+  sanctions: Precedent[];
   meta: AnalyzeMeta | null;
   demo: boolean;
   viewingBefore: boolean;
@@ -743,13 +779,17 @@ function ResultsHeader({
   if (loading) {
     return (
       <Header
-        title={fixing ? "Etiket ekleniyor…" : "Görsel okunuyor…"}
+        title={fixing ? "Etiket ekleniyor…" : "Kontrol ediliyor…"}
         tone="neutral"
         icon={<LoaderCircle className="animate-spin" strokeWidth={2.6} />}
+        // Outside the announced region: the steps change every few hundred ms.
+        actions={
+          fixing ? undefined : (
+            <AnalysisSteps steps={STORY_STEPS} current={step} />
+          )
+        }
       >
-        {fixing
-          ? "Görselin üstüne ibare etiketi çiziliyor."
-          : "Yazılar ve konumları çıkarılıyor; ardından her madde kontrol edilecek."}
+        {fixing ? "Görselin üstüne ibare etiketi çiziliyor." : null}
       </Header>
     );
   }
@@ -872,6 +912,7 @@ function ResultsHeader({
           Demo modu · kayıtlı sonuç
         </span>
       )}
+      <SanctionNote precedents={sanctions} />
     </Header>
   );
 }

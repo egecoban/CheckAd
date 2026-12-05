@@ -5,6 +5,7 @@ const dateFmt = new Intl.DateTimeFormat("tr-TR", {
   day: "numeric",
   month: "long",
   year: "numeric",
+  timeZone: "UTC", // dates are calendar days ("2026-10-08"), parsed as UTC midnight
 });
 
 function sourceName(url: string) {
@@ -51,5 +52,27 @@ export function PrecedentCard({ precedent }: { precedent: Precedent }) {
         ))}
       </div>
     </article>
+  );
+}
+
+/**
+ * One line under a failing verdict: what the Reklam Kurulu decided in a matching case. The sanction text
+ * comes only from data/precedents.json (RK374's is "Durdurma", no fine), never written here.
+ */
+export function SanctionNote({ precedents }: { precedents: Precedent[] }) {
+  if (precedents.length === 0) return null;
+  return (
+    <span className="mt-2 flex flex-col gap-1">
+      {precedents.map((p) => (
+        <span key={p.id} className="flex items-start gap-1.5 text-[13px] text-ink">
+          <Gavel className="mt-0.5 size-3.5 shrink-0 text-fail" strokeWidth={2.4} aria-hidden />
+          <span>
+            Benzer paylaşımlar için Reklam Kurulu kararı:{" "}
+            <strong className="font-bold">{p.sanction}</strong> ({p.meeting}. toplantı,{" "}
+            {dateFmt.format(new Date(p.date))})
+          </span>
+        </span>
+      ))}
+    </span>
   );
 }

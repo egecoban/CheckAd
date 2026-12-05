@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Check, ListChecks, LoaderCircle, Plus, RotateCcw, Wand2, X } from "lucide-react";
-import { PrecedentCard } from "@/components/PrecedentCard";
+import { AnalysisSteps, REELS_STEPS, useAnalysisSteps } from "@/components/AnalysisSteps";
+import { PrecedentCard, SanctionNote } from "@/components/PrecedentCard";
 import { VideoTimeline } from "@/components/VideoTimeline";
 import { RuleChecklist, ViolationList } from "@/components/ViolationList";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import demoReelsFacts from "@/data/demo-reels-facts.json";
 import { reelsSuggestions } from "@/lib/fix";
 import { measureContrastInVideo } from "@/lib/measure";
-import { precedentsFor } from "@/lib/precedents";
+import { failPrecedents, precedentsFor, type Precedent } from "@/lib/precedents";
 import { reelsTimeline } from "@/lib/reels-view";
 import { getRule } from "@/lib/rules/config";
 import { evaluateReels, firstVideoDisclosure, REELS_RULE_IDS, summarize } from "@/lib/rules/engine";
@@ -27,6 +28,8 @@ const VIDEO_TYPES = new Set(["video/mp4", "video/quicktime", "video/webm"]);
 const WINDOW_SEC = getRule("VID_001").params.maxStartSec as number;
 /** Clicking a moment starts playback slightly earlier, so the first word of a sentence is not cut. */
 const LEAD_IN_SEC = 0.3;
+/** A stalled Gemini call (venue wifi) must not leave the spinner running; past this the recorded sample facts are used. */
+const ANALYZE_TIMEOUT_MS = 45_000;
 
 const seconds = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
 
@@ -44,6 +47,7 @@ export default function ReelsPage() {
   const [demo, setDemo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const steps = useAnalysisSteps(REELS_STEPS);
   const [demoLoading, setDemoLoading] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -112,8 +116,10 @@ export default function ReelsPage() {
     setError(null);
     setFacts(null);
     videoRef.current?.pause();
+    const forceDemo = new URLSearchParams(window.location.search).has("demo");
+    // Live reads take 40–50 s; demo mode answers in under 2 s.
+    steps.start(forceDemo ? 550 : 9000);
     try {
-      const forceDemo = new URLSearchParams(window.location.search).has("demo");
       let read: { facts: ReelsFacts; meta: AnalyzeMeta | null; demo: boolean } | null = null;
       let apiError: string | null = null;
 
@@ -122,19 +128,26 @@ export default function ReelsPage() {
           const body = new FormData();
           body.set("assetType", "reels");
           body.set("file", video.file);
-          const res = await fetch("/api/analyze", { method: "POST", body });
+          const res = await fetch("/api/analyze", {
+            method: "POST",
+            body,
+            signal: AbortSignal.timeout(ANALYZE_TIMEOUT_MS),
+          });
           const data = (await res.json()) as ReelsAnalyzeResponse;
           if (data.ok) read = { facts: data.facts, meta: data.meta, demo: false };
           else apiError = data.error;
-        } catch {
-          apiError = "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.";
+        } catch (err) {
+          apiError =
+            err instanceof DOMException && err.name === "TimeoutError"
+              ? `Video ${ANALYZE_TIMEOUT_MS / 1000} saniyede okunamadı. Biraz sonra tekrar deneyin.`
+              : "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.";
         }
       }
 
       if (!read) {
         const recorded = source ? DEMO_FACTS[source] : undefined;
         if (recorded) {
-          if (forceDemo) await new Promise((r) => setTimeout(r, 1200));
+          if (forceDemo) await new Promise((r) => setTimeout(r, 1800));
           read = { facts: recorded, meta: null, demo: true };
         }
       }
@@ -142,6 +155,9 @@ export default function ReelsPage() {
         setError(apiError ?? "Demo modunda yalnızca örnek Reels videosu kontrol edilebilir.");
         return;
       }
+
+      // Facts are in; from here on CheckAd's own code decides.
+      await steps.advanceTo(steps.total - 1);
 
       // Contrast is measured here, on the video frame at the disclosure's start_s (spec §7, §8).
       let measured: Record<string, number> = {};
@@ -153,11 +169,13 @@ export default function ReelsPage() {
           // INF_004 then reports that contrast could not be measured.
         }
       }
+      await steps.advanceTo(steps.total);
       setContrastByBox(measured);
       setFacts(read.facts);
       setMeta(read.meta);
       setDemo(read.demo);
     } finally {
+      steps.stop();
       setLoading(false);
     }
   }
@@ -293,8 +311,10 @@ export default function ReelsPage() {
           <div className="overflow-hidden rounded-3xl bg-card shadow-card ring-1 ring-brand-100/70">
             <ResultsHeader
               loading={loading}
+              step={steps.current}
               error={error}
               summary={summary}
+              sanctions={summary ? failPrecedents(summary.sorted) : []}
               meta={meta}
               demo={demo}
               onRetry={video && facts === null ? analyze : undefined}
@@ -359,23 +379,35 @@ export default function ReelsPage() {
 
 function ResultsHeader({
   loading,
+  step,
   error,
   summary,
+  sanctions,
   meta,
   demo,
   onRetry,
 }: {
   loading: boolean;
+  /** Active analysis step (see useAnalysisSteps). */
+  step: number;
   error: string | null;
   summary: ReturnType<typeof summarize> | null;
+  /** Precedents of the failing rules, for the sanction line. */
+  sanctions: Precedent[];
   meta: AnalyzeMeta | null;
   demo: boolean;
   onRetry?: () => void;
 }) {
   if (loading) {
     return (
-      <Header title="Video okunuyor…" tone="neutral" icon={<LoaderCircle className="animate-spin" strokeWidth={2.6} />}>
-        Ekrandaki yazılar, zamanları ve söylenen cümleler çıkarılıyor; ardından her madde kontrol edilecek.
+      <Header
+        title="Kontrol ediliyor…"
+        tone="neutral"
+        icon={<LoaderCircle className="animate-spin" strokeWidth={2.6} />}
+        // Outside the announced region: the steps change every few hundred ms.
+        actions={<AnalysisSteps steps={REELS_STEPS} current={step} />}
+      >
+        {null}
       </Header>
     );
   }
@@ -431,6 +463,7 @@ function ResultsHeader({
           Demo modu · kayıtlı sonuç
         </span>
       )}
+      <SanctionNote precedents={sanctions} />
       <span className="mt-1 block text-[13px]">Satıra ya da zaman çizelgesindeki işarete tıklayınca video o saniyeye gider.</span>
     </Header>
   );
@@ -449,11 +482,14 @@ function Header({
   tone,
   icon,
   children,
+  actions,
 }: {
   title: string;
   tone: keyof typeof headerTone;
   icon?: React.ReactNode;
   children: React.ReactNode;
+  /** Rendered below the announced region. */
+  actions?: React.ReactNode;
 }) {
   const t = headerTone[tone];
   return (
@@ -479,6 +515,7 @@ function Header({
           </h2>
           <div className="text-ink-soft">{children}</div>
         </div>
+        {actions}
       </div>
     </div>
   );

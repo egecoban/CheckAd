@@ -31,7 +31,7 @@ export async function POST(request: Request) {
 
   if (!(file instanceof File)) return fail("Dosya bulunamadı.", 400);
 
-  if (assetType === "reels") return analyzeReels(file);
+  if (assetType === "reels") return analyzeReels(file, request.signal);
   if (assetType !== "story") return fail("assetType 'story' veya 'reels' olmalı.", 400);
 
   if (!IMAGE_TYPES.has(file.type)) return fail("Görsel PNG, JPEG veya WebP olmalı.", 415);
@@ -40,7 +40,8 @@ export async function POST(request: Request) {
   const started = Date.now();
   try {
     const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
-    const { facts, model } = await extractStoryFacts({ base64, mimeType: file.type });
+    // request.signal: when the browser gives up, the Gemini call and the fallback chain stop too.
+    const { facts, model } = await extractStoryFacts({ base64, mimeType: file.type }, request.signal);
     return Response.json({
       ok: true,
       assetType: "story",
@@ -52,14 +53,14 @@ export async function POST(request: Request) {
   }
 }
 
-async function analyzeReels(file: File) {
+async function analyzeReels(file: File, signal: AbortSignal) {
   if (!VIDEO_TYPES.has(file.type)) return fail("Video MP4, MOV veya WebM olmalı.", 415);
   if (file.size > MAX_VIDEO_BYTES) return fail("Video 50 MB'tan büyük olamaz.", 413);
 
   const started = Date.now();
   try {
     const data = Buffer.from(await file.arrayBuffer());
-    const { facts, model } = await extractReelsFacts({ data, mimeType: file.type });
+    const { facts, model } = await extractReelsFacts({ data, mimeType: file.type }, signal);
     return Response.json({
       ok: true,
       assetType: "reels",

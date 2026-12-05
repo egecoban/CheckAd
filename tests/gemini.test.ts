@@ -12,7 +12,25 @@ describe("parseStoryFacts: claims and visual flags", () => {
       brands_visible: [],
       claims: [],
       visual_flags: [],
+      subjects: [],
     });
+  });
+
+  it("keeps faces and products with a valid box, drops anything else", () => {
+    const f = parseStoryFacts({
+      texts: [],
+      brands_visible: [],
+      subjects: [
+        { kind: "face", box_2d: [100, 200, 400, 600] },
+        { kind: "product", box_2d: [500, 300, 900, 200] },
+        { kind: "cat", box_2d: [0, 0, 10, 10] },
+        { kind: "face", box_2d: [1, 2] },
+      ],
+    });
+    expect(f.subjects).toEqual([
+      { kind: "face", box_2d: [100, 200, 400, 600] },
+      { kind: "product", box_2d: [500, 200, 900, 300] },
+    ]);
   });
 
   it("returns empty arrays when the fields are broken", () => {

@@ -3,6 +3,7 @@ import { getRule } from "@/lib/rules/config";
 import { evaluateStory, summarize } from "@/lib/rules/engine";
 import { boxKey, type Zone } from "@/lib/pixel";
 import {
+  adDenials,
   imageDisclosureTexts,
   inf001,
   inf002,
@@ -123,7 +124,19 @@ describe("INF_001 negated disclosure (data/rules.json)", () => {
     expect(image("reklam falan filan hiç de değil")).toBe("pass"); // 4 fillers: too far to be read as one phrase
   });
 
-  it("does not look into the next text item or past a line break", () => {
+  it("fails '#reklam_değil' (underscore hashtag)", () => expect(image("#reklam_değil")).toBe("fail"));
+
+  it("reads a negation in the next item on the same row ('#reklam' + 'değil')", () => {
+    expect(inf001(ctx([t("#reklam", 100, 0), t("değil", 100, 1)]), RULES001).status).toBe("fail");
+    expect(inf001(ctx([t("#reklam falan", 100, 0), t("değildir", 100, 1)]), RULES001).status).toBe("fail");
+    // Same row, but the next item does not start with the negation: still a disclosure.
+    expect(inf001(ctx([t("Reklam", 100, 0), t("tamamen yok oldu", 100, 1)]), RULES001).status).toBe("pass");
+    // Punctuation at the seam ends the window, as inside one item.
+    expect(inf001(ctx([t("Reklam!", 100, 0), t("Değil mi harika?", 100, 1)]), RULES001).status).toBe("pass");
+    expect(inf001(ctx([t("Reklam", 100, 0), t("· değil", 100, 1)]), RULES001).status).toBe("pass");
+  });
+
+  it("does not look into the next row or past a line break", () => {
     expect(inf001(ctx([t("Reklam", 100), t("değil", 200)]), RULES001).status).toBe("pass");
     const caption = "Reklam\ndeğil mi güzel?";
     expect(inf001(ctx([t("Reklam · Lumi Cosmetics", 100)], { caption }), RULES001).status).toBe("pass");
@@ -446,5 +459,78 @@ describe("review regressions (M1)", () => {
   it("INF_006 counts emoji with modifiers as one character", () => {
     const caption = "❤️".repeat(118) + " Reklam"; // ❤️ is 2 code points but 1 visible character
     expect(inf006(ctx([], { caption }), P006).measured?.position).toBe(125);
+  });
+});
+
+describe("CLM_DENIAL: a line that says the ad is not an ad (2026-12-05)", () => {
+  const story = (texts: StoryText[], caption = "", claims: StoryContext["facts"]["claims"] = []) =>
+    ({ facts: { texts, brands_visible: [], claims, visual_flags: [] }, brandName: "Lumi Cosmetics", handle: "lumi", caption, contrastByBox: {} }) as StoryContext;
+  const denial: StoryText = { content: "Kızlar kesinlikle reklam falan değil, çok sorduğunuz için", box_2d: [922, 64, 946, 933], kind: "other" };
+
+  it("fails, points at the line, and says it sits under Instagram's bar", () => {
+    const v = evaluateStory(story([{ content: "#öneri", box_2d: [889, 881, 907, 964], kind: "hashtag" }, denial]));
+    const row = v.find((x) => x.ruleId === "CLM_DENIAL")!;
+    expect(row.status).toBe("fail");
+    expect(row.box_2d).toEqual(denial.box_2d);
+    expect(row.message).toContain("“Kızlar kesinlikle reklam falan değil, çok sorduğunuz için…”");
+    expect(row.message).toContain("Alt yanıt alanı");
+    // INF_001 keeps its own job: no disclosure, "#öneri" is not one.
+    expect(v.find((x) => x.ruleId === "INF_001")!.box_2d).toEqual([889, 881, 907, 964]);
+  });
+
+  it("no hidden note when the line is above the bar; caption lines count too", () => {
+    const v = evaluateStory(story([{ content: "Reklam değil!", box_2d: [400, 100, 440, 900], kind: "other" }], "Serum\nreklam değil, seviyorum"));
+    const row = v.find((x) => x.ruleId === "CLM_DENIAL")!;
+    expect(row.quotes?.map((q) => q.quote)).toEqual(["Reklam değil!", "reklam değil, seviyorum"]);
+    expect(row.message).not.toContain("arayüzünün");
+  });
+
+  it("one row when Gemini tagged the same sentence as ad_denial", () => {
+    const v = evaluateStory(
+      story([denial], "", [{ quote: "Kızlar kesinlikle reklam falan değil, … paylaşıyorum!!", box_2d: [920, 60, 995, 940], category: "ad_denial" }]),
+    );
+    const rows = v.filter((x) => x.ruleId === "CLM_DENIAL");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].quotes).toHaveLength(1);
+  });
+
+  it("a real disclosure is not a denial", () => {
+    const v = evaluateStory(story([{ content: "Reklam · Lumi Cosmetics", box_2d: [130, 40, 160, 600], kind: "disclosure" }]));
+    expect(v.some((x) => x.ruleId === "CLM_DENIAL")).toBe(false);
+  });
+});
+
+describe("CLM_DENIAL edge cases (review 2026-12-05)", () => {
+  const cfg = { ...DISCLOSURE, ...(getRule("INF_001").params as object) } as Parameters<typeof adDenials>[2];
+  const facts = (texts: StoryText[]) => ({ texts, brands_visible: [], claims: [], visual_flags: [] });
+
+  it("quotes and boxes both items when the negation is the next item on the row", () => {
+    const [d] = adDenials(
+      facts([
+        { content: "#reklam", box_2d: [500, 100, 530, 300], kind: "hashtag" },
+        { content: "değil", box_2d: [500, 310, 530, 420], kind: "other" },
+      ]),
+      "",
+      cfg,
+    );
+    expect(d.quote).toBe("#reklam değil…");
+    expect(d.box_2d).toEqual([500, 100, 530, 420]);
+  });
+
+  it("quotes the right caption line even when the caption is decomposed (NFD)", () => {
+    const [d] = adDenials(facts([]), "ĞĞĞĞĞ\nreklam değil".normalize("NFD"), cfg);
+    expect(d.quote).toBe("reklam değil");
+  });
+
+  it("no ellipsis after an emoji with a variation selector or a closing quote", () => {
+    const quotes = adDenials(
+      facts([
+        { content: "reklam değil ❤️", box_2d: [100, 0, 130, 500], kind: "other" },
+        { content: "\"reklam değil\"", box_2d: [300, 0, 330, 500], kind: "other" },
+      ]),
+      "",
+      cfg,
+    ).map((d) => d.quote);
+    expect(quotes).toEqual(["reklam değil ❤️", "\"reklam değil\""]);
   });
 });

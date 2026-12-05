@@ -1,8 +1,9 @@
 import rulesData from "@/data/rules.json";
-import type { OnscreenText, ReelsFacts, Violation } from "../types";
+import type { Box2D, OnscreenText, ReelsFacts, StoryText, Violation } from "../types";
 import uiZones from "@/data/ui-zones.json";
-import type { Zone } from "../pixel";
-import { claimOutcomes, type ClaimRule, type ClaimsConfig } from "./claims";
+import { worstOverlap, type Zone } from "../pixel";
+import { foldTr } from "../turkish";
+import { claimOutcomes, type ClaimItem, type ClaimRule, type ClaimsConfig } from "./claims";
 import { fillTemplate, getRule, type RuleDef } from "./config";
 import {
   inf001,
@@ -11,6 +12,7 @@ import {
   inf004,
   inf005,
   inf006,
+  adDenials,
   type DisclosureConfig,
   type RuleOutcome,
   type StoryContext,
@@ -64,14 +66,42 @@ export function claimsConfig(): Omit<ClaimsConfig, "formatQuote" | "passKey"> {
   };
 }
 
-/** Risky claims written in the image (CLM_*), each row pointing at the box of its first quote. */
-export function storyClaimOutcomes(facts: StoryContext["facts"]) {
-  return claimOutcomes(
-    facts.claims.map((c) => ({ quote: c.quote, category: c.category, box_2d: c.box_2d })),
-    facts.visual_flags,
-    { ...claimsConfig(), formatQuote: (item) => `“${item.quote}”`, passKey: "pass" },
-  );
+function boxesTouch(a: Box2D, b: Box2D): boolean {
+  return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 }
+
+/**
+ * Risky claims written in the image (CLM_*), each row pointing at the box of its first quote.
+ * CLM_DENIAL also gets the lines code finds ("reklam falan değil", lib/rules/influencer.ts adDenials)
+ * unless Gemini already tagged the same spot; the row says when the line sits under Instagram's UI.
+ */
+export function storyClaimOutcomes(facts: StoryContext["facts"], caption = "", zones: Zone[] = []) {
+  const gemini: ClaimItem[] = facts.claims.map((c) => ({ quote: c.quote, category: c.category, box_2d: c.box_2d }));
+  const tagged = gemini.filter((c) => c.category === AD_DENIAL);
+  const found: ClaimItem[] = adDenials(facts, caption, disclosureConfig())
+    .filter((d) => !d.box_2d || !tagged.some((c) => c.box_2d && boxesTouch(c.box_2d, d.box_2d!)))
+    .map((d) => ({ quote: d.quote, category: AD_DENIAL, box_2d: d.box_2d }));
+  const outcomes = claimOutcomes([...gemini, ...found], facts.visual_flags, {
+    ...claimsConfig(),
+    formatQuote: (item) => `“${item.quote}”`,
+    passKey: "pass",
+  });
+  const maxOverlap = (getRule("INF_005").params as { maxOverlapRatio: number }).maxOverlapRatio;
+  return outcomes.map((o) => {
+    if (o.ruleId !== "CLM_DENIAL") return o;
+    const hidden = (o.quotes ?? [])
+      .map((q) => (q.box_2d ? worstOverlap(q.box_2d, zones) : null))
+      .find((w) => w && w.ratio > maxOverlap);
+    if (!hidden) return o;
+    const parts = o.parts.map((p) =>
+      p.key === "found" ? { key: "found_hidden", params: { ...p.params, zone: hidden.zone.name } } : p,
+    );
+    return { ...o, parts };
+  });
+}
+
+/** Claim category of CLM_DENIAL (data/claim-categories.json). */
+const AD_DENIAL = "ad_denial";
 
 /** Runs every story rule. INF_004 needs ctx.contrastByBox from the browser; until then it is "na". */
 export function evaluateStory(ctx: StoryContext): Violation[] {
@@ -89,7 +119,7 @@ export function evaluateStory(ctx: StoryContext): Violation[] {
     inf004(ctx, { ...disclosure, ...inf004Params }),
     inf005(ctx, { ...disclosure, maxOverlapRatio: inf005Params.maxOverlapRatio, zones }),
     inf006(ctx, { ...disclosure, ...inf006Params }),
-    ...storyClaimOutcomes(ctx.facts),
+    ...storyClaimOutcomes(ctx.facts, ctx.caption, zones),
   ];
   return outcomes.map(toViolation);
 }
@@ -152,9 +182,31 @@ export function evaluateReels(ctx: ReelsContext): Violation[] {
     atFirst(inf004(frame, { ...disclosure, ...inf004Params })),
     atFirst(inf005(frame, { ...disclosure, maxOverlapRatio: inf005Params.maxOverlapRatio, zones })),
     vid002(ctx),
-    ...vid003(ctx, claimsConfig()),
+    ...vid003(ctx, claimsConfig(), reelsDenials(ctx.facts)),
   ];
   return outcomes.map(toViolation);
+}
+
+/**
+ * On-screen Reels texts that deny the ad ("reklam değil"). Overlays on screen together are read together,
+ * as videoDisclosures does ("#reklam" + "değil"). Skipped when Gemini tagged the same words as ad_denial.
+ */
+function reelsDenials(facts: ReelsFacts): ClaimItem[] {
+  const cfg = disclosureConfig();
+  const tagged = facts.claims.filter((c) => c.category === AD_DENIAL).map((c) => foldTr(c.quote));
+  const all = facts.onscreen_texts;
+  const found = new Map<string, ClaimItem>();
+  for (const o of all) {
+    const together = all.filter((x) => x.start_s < o.end_s && o.start_s < x.end_s);
+    const texts: StoryText[] = together.map((x) => ({ content: x.content, box_2d: x.box_2d, kind: "other" }));
+    for (const d of adDenials({ texts, brands_visible: [], claims: [], visual_flags: [] }, "", cfg)) {
+      const start = Math.min(...d.texts.map((t) => together[texts.indexOf(t)].start_s));
+      const said = foldTr(d.quote.replace(/…$/, ""));
+      if (tagged.some((q) => q.includes(said) || said.includes(q))) continue;
+      found.set(d.quote, { quote: d.quote, category: AD_DENIAL, time_s: start });
+    }
+  }
+  return [...found.values()];
 }
 
 const ORDER = { fail: 0, warn: 1, pass: 2, na: 3 } as const;
