@@ -1,5 +1,7 @@
+import { fillTemplate, getRule } from "./rules/config";
+import { clockAt } from "./rules/video";
 import { normalizeHandle } from "./turkish";
-import type { Box2D, StoryText } from "./types";
+import type { Box2D, StoryText, Violation } from "./types";
 
 /**
  * Fix suggestions (spec §9). Pure helpers; the canvas drawing lives in lib/fix-canvas.ts.
@@ -82,4 +84,54 @@ export function labelAsFact(layout: LabelLayout, width: number, height: number, 
     Math.round(((layout.x + layout.width - layout.paddingX) / width) * 1000),
   ];
   return { content: text, box_2d: box, kind: "disclosure" };
+}
+
+export type Suggestion = {
+  ruleId: string;
+  text: string;
+  /** Second in the video the suggestion is about, if any. */
+  time_s?: number;
+};
+
+const SUGGESTION_ORDER = ["VID_001", "INF_004", "INF_005", "VID_002", "VID_003"];
+
+/**
+ * Reels fixes (spec §9): the video is not edited; each failing or risky rule gets one suggestion,
+ * worded from the "fix" templates in data/rules.json. The label is the same one CheckAd draws on a
+ * story, so following the advice also satisfies INF_002.
+ */
+export function reelsSuggestions(violations: Violation[], brandName: string, handle: string): Suggestion[] {
+  const label = disclosureLabelText(brandName, handle) ?? "Reklam";
+  const brand = brandName.trim() || (handle.trim() ? `@${handle.trim().replace(/^@+/, "")}` : "Reklam veren");
+  const vid001 = getRule("VID_001").params as { maxStartSec: number; minVisibleSec: number };
+
+  const problems = violations
+    .filter((v) => v.status === "fail" || v.status === "warn")
+    .sort(
+      (a, b) =>
+        SUGGESTION_ORDER.indexOf(a.ruleId) - SUGGESTION_ORDER.indexOf(b.ruleId) || (a.time_s ?? 0) - (b.time_s ?? 0),
+    );
+
+  const out: Suggestion[] = [];
+  for (const v of problems) {
+    const template = getRule(v.ruleId).messages.fix;
+    if (!template) continue;
+    const params: Record<string, string | number> = {
+      label,
+      brand,
+      max: vid001.maxStartSec,
+      min: vid001.minVisibleSec,
+      zone: String(v.measured?.zone ?? ""),
+    };
+    if (v.ruleId === "VID_003") {
+      params.atKi = clockAt(v.time_s ?? 0, true);
+      params.quote = String(v.measured?.quote ?? "");
+    }
+    out.push({
+      ruleId: v.ruleId,
+      text: fillTemplate(template, params),
+      time_s: v.ruleId === "VID_001" ? 0 : v.time_s,
+    });
+  }
+  return out;
 }

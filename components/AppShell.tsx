@@ -19,7 +19,7 @@ const NAV: { title?: string; items: NavItem[] }[] = [
     title: "Yeni kontrol",
     items: [
       { href: "/story", label: "Story", icon: Smartphone },
-      { href: "/reels", label: "Reels", icon: Clapperboard, soon: true },
+      { href: "/reels", label: "Reels", icon: Clapperboard },
     ],
   },
 ];

@@ -51,3 +51,17 @@ export function tokenize(text: string): Token[] {
 export function normalizeHandle(handle: string): string {
   return foldTr(handle.trim().replace(/^@+/, ""));
 }
+
+// Locative suffix of the LAST word of a number as read aloud (14 → "on dört" → "te").
+const UNIT_LOC = ["da", "de", "de", "te", "te", "te", "da", "de", "de", "da"]; // sıfır, bir … dokuz
+const TEN_LOC = ["", "da", "de", "da", "ta", "de"]; // on, yirmi, otuz, kırk, elli
+
+/**
+ * Locative suffix for a whole number 0–59 by Turkish vowel harmony and consonant assimilation:
+ * 7 → "de" (yedi'de), 14 → "te" (dört'te), 30 → "da" (otuz'da), 40 → "ta" (kırk'ta).
+ */
+export function numberLocative(n: number): "da" | "de" | "ta" | "te" {
+  const v = Math.abs(Math.floor(n)) % 60;
+  const loc = v % 10 !== 0 || v === 0 ? UNIT_LOC[v % 10] : TEN_LOC[v / 10];
+  return loc as "da" | "de" | "ta" | "te";
+}

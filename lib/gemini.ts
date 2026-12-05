@@ -1,7 +1,16 @@
 import "server-only";
-import { GoogleGenAI, ThinkingLevel, Type, type Schema } from "@google/genai";
+import { FileState, GoogleGenAI, ThinkingLevel, Type, type Part, type Schema } from "@google/genai";
 import { normalizeBox } from "./box";
-import { TEXT_KINDS, type StoryFacts, type StoryText, type TextKind } from "./types";
+import { CLAIM_CATEGORIES, CLAIM_CATEGORY_IDS } from "./claim-categories";
+import {
+  TEXT_KINDS,
+  type Claim,
+  type OnscreenText,
+  type ReelsFacts,
+  type StoryFacts,
+  type StoryText,
+  type TextKind,
+} from "./types";
 
 /**
  * Gemini only extracts facts. It never decides whether something is a violation:
@@ -118,4 +127,194 @@ export async function extractStoryFacts(image: { base64: string; mimeType: strin
     throw new Error("Gemini yanıtı JSON olarak okunamadı.");
   }
   return { facts: parseStoryFacts(raw), model };
+}
+
+// --- Reels ---------------------------------------------------------------------
+
+const REELS_PROMPT = `You are a precise transcription and on-screen text extraction tool for a short vertical video. You do not judge or interpret.
+
+Return:
+- "duration_s": the length of the video in seconds.
+- "onscreen_texts": EVERY legible text overlay that appears on screen at any time (captions, stickers, labels, hashtags, mentions), including very small, faint, low-contrast text and text near the edges or corners.
+  - One item per text line. Hashtags (#...) and mentions (@...) are ALWAYS separate items, even on the same line as other text.
+  - "content": the text exactly as written, preserving Turkish characters (ç, ğ, ı, İ, ö, ş, ü) and the original case. Do not translate or correct.
+  - "start_s": the first second the text is visible. "end_s": the last second it is visible.
+  - "box_2d": a TIGHT box around the glyphs only while the text is visible, as [ymin, xmin, ymax, xmax], each an integer normalized to 0-1000 relative to the full video frame.
+  - If the same text disappears and appears again later, return a separate item for each appearance.
+- "spoken_disclosure": whether anyone in the audio SAYS that the video is an advertisement or a promotion (for example the words "reklam" or "tanıtım"). If so: present=true, "start_s" the second it is said, "quote" the exact words. Otherwise present=false, start_s=null, quote=null. On-screen text does not count here.
+- "claims": every SPOKEN sentence that states something about the product's effect, results, speed, health benefits, naturalness or safety, scientific or clinical testing, or that attributes the recommendation to a doctor, dermatologist, expert or academic title.
+  - "t": the second the sentence starts. "quote": the sentence verbatim in its original language, without translating.
+  - "category": the single best matching id from this list:
+${CLAIM_CATEGORIES.map((c) => `    - "${c.id}": ${c.label}`).join("\n")}
+
+All times are seconds from the start of the video, as decimals (for example 7.2).
+Do not invent anything that is not seen or heard. Use empty arrays when there is nothing to report.`;
+
+const reelsSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    duration_s: { type: Type.NUMBER },
+    onscreen_texts: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          content: { type: Type.STRING },
+          start_s: { type: Type.NUMBER },
+          end_s: { type: Type.NUMBER },
+          box_2d: {
+            type: Type.ARRAY,
+            items: { type: Type.INTEGER },
+            minItems: "4",
+            maxItems: "4",
+          },
+        },
+        required: ["content", "start_s", "end_s", "box_2d"],
+        propertyOrdering: ["content", "start_s", "end_s", "box_2d"],
+      },
+    },
+    spoken_disclosure: {
+      type: Type.OBJECT,
+      properties: {
+        present: { type: Type.BOOLEAN },
+        start_s: { type: Type.NUMBER, nullable: true },
+        quote: { type: Type.STRING, nullable: true },
+      },
+      required: ["present", "start_s", "quote"],
+      propertyOrdering: ["present", "start_s", "quote"],
+    },
+    claims: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          t: { type: Type.NUMBER },
+          quote: { type: Type.STRING },
+          category: { type: Type.STRING, enum: CLAIM_CATEGORY_IDS },
+        },
+        required: ["t", "quote", "category"],
+        propertyOrdering: ["t", "quote", "category"],
+      },
+    },
+  },
+  required: ["duration_s", "onscreen_texts", "spoken_disclosure", "claims"],
+  propertyOrdering: ["duration_s", "onscreen_texts", "spoken_disclosure", "claims"],
+};
+
+const seconds = (n: unknown): number | null => {
+  const v = typeof n === "number" ? n : typeof n === "string" ? Number(n) : NaN;
+  return Number.isFinite(v) && v >= 0 ? Math.round(v * 10) / 10 : null;
+};
+
+/** Validates and cleans the raw model output so the rule engine can trust its shape. */
+export function parseReelsFacts(raw: unknown): ReelsFacts {
+  const obj = (raw ?? {}) as Record<string, unknown>;
+  const duration_s = seconds(obj.duration_s) ?? 0;
+
+  const onscreen_texts: OnscreenText[] = [];
+  if (Array.isArray(obj.onscreen_texts)) {
+    for (const t of obj.onscreen_texts as Array<Record<string, unknown>>) {
+      const content = typeof t?.content === "string" ? t.content.trim() : "";
+      const box = normalizeBox(t?.box_2d);
+      const a = seconds(t?.start_s);
+      const b = seconds(t?.end_s);
+      if (!content || !box || a === null || b === null) continue;
+      let [start_s, end_s] = a <= b ? [a, b] : [b, a];
+      if (duration_s > 0) {
+        start_s = Math.min(start_s, duration_s);
+        end_s = Math.min(end_s, duration_s);
+      }
+      onscreen_texts.push({ content, start_s, end_s, box_2d: box });
+    }
+  }
+  onscreen_texts.sort((x, y) => x.start_s - y.start_s);
+
+  const sd = (obj.spoken_disclosure ?? {}) as Record<string, unknown>;
+  const present = sd.present === true;
+  const spoken_disclosure = {
+    present,
+    start_s: present ? seconds(sd.start_s) : null,
+    quote: present && typeof sd.quote === "string" && sd.quote.trim() ? sd.quote.trim() : null,
+  };
+
+  const claims: Claim[] = [];
+  if (Array.isArray(obj.claims)) {
+    for (const c of obj.claims as Array<Record<string, unknown>>) {
+      const t = seconds(c?.t);
+      const quote = typeof c?.quote === "string" ? c.quote.trim() : "";
+      if (t === null || !quote) continue;
+      const category =
+        typeof c.category === "string" && CLAIM_CATEGORY_IDS.includes(c.category) ? c.category : "other";
+      claims.push({ t, quote, category });
+    }
+  }
+  claims.sort((x, y) => x.t - y.t);
+
+  return { duration_s, onscreen_texts, spoken_disclosure, claims };
+}
+
+/**
+ * Inline video limit. The Gemini docs disagree (video page: inline "under 20MB total request size";
+ * file-input page: 100 MB per request), so we keep the stricter one: base64 grows bytes by 4/3, so
+ * ~14 MB of raw video is ~20 MB of request. Larger files go through the Files API.
+ * https://ai.google.dev/gemini-api/docs/video-understanding
+ */
+export const INLINE_VIDEO_MAX_BYTES = 14 * 1024 * 1024;
+
+/** Optional frame sampling override (GEMINI_VIDEO_FPS, valid range (0, 24]); Gemini's default is 1 fps. */
+function videoFps(): number | undefined {
+  const fps = Number(process.env.GEMINI_VIDEO_FPS);
+  return Number.isFinite(fps) && fps > 0 && fps <= 24 ? fps : undefined;
+}
+
+/** Uploads a large video to the Files API and waits until Gemini has processed it. */
+async function uploadVideo(ai: GoogleGenAI, data: Buffer, mimeType: string) {
+  let file = await ai.files.upload({
+    file: new Blob([new Uint8Array(data)], { type: mimeType }),
+    config: { mimeType },
+  });
+  const deadline = Date.now() + 120_000;
+  while (file.state === FileState.PROCESSING) {
+    if (Date.now() > deadline) throw new Error("Video işlenmesi zaman aşımına uğradı.");
+    await new Promise((r) => setTimeout(r, 2000));
+    file = await ai.files.get({ name: file.name! });
+  }
+  if (file.state === FileState.FAILED || !file.uri) throw new Error("Video Gemini'de işlenemedi.");
+  return file;
+}
+
+export async function extractReelsFacts(video: { data: Buffer; mimeType: string }) {
+  const model = getModelName();
+  const ai = getClient();
+  const fps = videoFps();
+  const videoMetadata = fps ? { fps } : undefined;
+
+  const inline = video.data.byteLength <= INLINE_VIDEO_MAX_BYTES;
+  const uploaded = inline ? null : await uploadVideo(ai, video.data, video.mimeType);
+  const videoPart: Part = uploaded
+    ? { fileData: { fileUri: uploaded.uri, mimeType: uploaded.mimeType ?? video.mimeType }, videoMetadata }
+    : { inlineData: { data: video.data.toString("base64"), mimeType: video.mimeType }, videoMetadata };
+
+  try {
+    const response = await ai.models.generateContent({
+      model,
+      contents: [{ role: "user", parts: [videoPart, { text: REELS_PROMPT }] }],
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: reelsSchema,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+      },
+    });
+    const text = response.text;
+    if (!text) throw new Error("Gemini boş yanıt döndürdü.");
+    let raw: unknown;
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      throw new Error("Gemini yanıtı JSON olarak okunamadı.");
+    }
+    return { facts: parseReelsFacts(raw), model, upload: inline ? "inline" : "files" } as const;
+  } finally {
+    if (uploaded?.name) await ai.files.delete({ name: uploaded.name }).catch(() => undefined);
+  }
 }

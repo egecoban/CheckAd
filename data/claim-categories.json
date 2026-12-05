@@ -1,0 +1,8 @@
+[
+  { "id": "health_treatment", "label": "Hastalık tedavi/önleme iddiası", "risk": "fail" },
+  { "id": "absolute_result", "label": "Kesin ve hızlı sonuç iddiası", "risk": "warn" },
+  { "id": "professional_endorsement", "label": "Doktor/uzman/akademik unvan atfı", "risk": "warn" },
+  { "id": "absolute_natural", "label": "\"%100 doğal\", \"tamamen zararsız\" gibi mutlak ifadeler", "risk": "warn" },
+  { "id": "unverified_test", "label": "\"Klinik olarak kanıtlanmış\" gibi ispat gerektiren iddialar", "risk": "warn" },
+  { "id": "other", "label": "Diğer", "risk": "pass" }
+]

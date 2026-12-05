@@ -32,6 +32,10 @@ export type RuleOutcome = {
   status: RuleStatus;
   parts: MessagePart[];
   box_2d?: Box2D;
+  /** Video rules: the second the finding refers to. */
+  time_s?: number;
+  /** Overrides the rule title (e.g. one VID_003 row per claim). */
+  title?: string;
   measured?: Record<string, number | string>;
 };
 
@@ -98,6 +102,11 @@ function matcher(cfg: DisclosureConfig) {
       (t, i) => isWord(t) && !negations.has(tokens[i + 1]?.word ?? ""),
     );
   return { isWord, firstIndex };
+}
+
+/** True when a single text (e.g. one video overlay) contains a non-negated disclosure word. */
+export function textHasDisclosure(content: string, cfg: DisclosureConfig): boolean {
+  return matcher(cfg).firstIndex(tokenize(content)) !== -1;
 }
 
 /** Image text items that contain a (non-negated) disclosure word, in reading order, without duplicates. */

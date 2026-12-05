@@ -44,3 +44,38 @@ export type AnalyzeMeta = {
 export type AnalyzeResponse =
   | { ok: true; assetType: "story"; facts: StoryFacts; meta: AnalyzeMeta }
   | { ok: false; error: string };
+
+// --- Reels (spec §6.2) ---------------------------------------------------------
+
+/** A text overlay in the video and the seconds it is on screen. */
+export type OnscreenText = {
+  content: string;
+  start_s: number;
+  end_s: number;
+  box_2d: Box2D;
+};
+
+export type SpokenDisclosure = {
+  present: boolean;
+  start_s: number | null;
+  quote: string | null;
+};
+
+/** A spoken sentence that makes a claim; `category` is an id from data/claim-categories.json. */
+export type Claim = {
+  t: number;
+  quote: string;
+  category: string;
+};
+
+/** Facts extracted by Gemini from a Reels video. No decisions here. */
+export type ReelsFacts = {
+  duration_s: number;
+  onscreen_texts: OnscreenText[];
+  spoken_disclosure: SpokenDisclosure;
+  claims: Claim[];
+};
+
+export type ReelsAnalyzeResponse =
+  | { ok: true; assetType: "reels"; facts: ReelsFacts; meta: AnalyzeMeta }
+  | { ok: false; error: string };

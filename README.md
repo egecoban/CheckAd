@@ -19,3 +19,4 @@ npm run dev                  # http://localhost:3000
 - `/lab`: Gemini test sayfası (görsel yükle, okunan yazıları ve kutuları gör).
 - `npm test`: birim testleri (Vitest).
 - `node scripts/make-test-story.mjs`: `public/demo/story-test.png` deneme görselini üretir.
+- `node scripts/probe-reels.mjs public/demo/reels-bad.mp4 [--save]`: Reels zaman damgası testi (dev sunucusu açıkken). Gemini'nin Facts JSON'unu beklenen demo değerleriyle karşılaştırır; `--save` demo modu için `data/demo-reels-facts.json`'a kaydeder.

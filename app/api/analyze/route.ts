@@ -1,11 +1,21 @@
-import { extractStoryFacts, MissingApiKeyError } from "@/lib/gemini";
-import type { AnalyzeResponse } from "@/lib/types";
+import { extractReelsFacts, extractStoryFacts, MissingApiKeyError } from "@/lib/gemini";
+import type { AnalyzeResponse, ReelsAnalyzeResponse } from "@/lib/types";
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+/** Reels are ≤ 30 s (spec §4); anything this large is not a demo clip. */
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+const VIDEO_TYPES = new Set(["video/mp4", "video/quicktime", "video/webm"]);
 
 function fail(error: string, status: number) {
   return Response.json({ ok: false, error } satisfies AnalyzeResponse, { status });
+}
+
+function geminiError(err: unknown) {
+  if (err instanceof MissingApiKeyError) return fail(err.message, 500);
+  console.error("[analyze]", err);
+  const detail = err instanceof Error ? err.message : String(err);
+  return fail(`Gemini çağrısı başarısız: ${detail}`, 502);
 }
 
 export async function POST(request: Request) {
@@ -21,7 +31,7 @@ export async function POST(request: Request) {
 
   if (!(file instanceof File)) return fail("Dosya bulunamadı.", 400);
 
-  if (assetType === "reels") return fail("Reels analizi henüz hazır değil (M5).", 501);
+  if (assetType === "reels") return analyzeReels(file);
   if (assetType !== "story") return fail("assetType 'story' veya 'reels' olmalı.", 400);
 
   if (!IMAGE_TYPES.has(file.type)) return fail("Görsel PNG, JPEG veya WebP olmalı.", 415);
@@ -38,9 +48,25 @@ export async function POST(request: Request) {
       meta: { model, ms: Date.now() - started },
     } satisfies AnalyzeResponse);
   } catch (err) {
-    if (err instanceof MissingApiKeyError) return fail(err.message, 500);
-    console.error("[analyze]", err);
-    const detail = err instanceof Error ? err.message : String(err);
-    return fail(`Gemini çağrısı başarısız: ${detail}`, 502);
+    return geminiError(err);
+  }
+}
+
+async function analyzeReels(file: File) {
+  if (!VIDEO_TYPES.has(file.type)) return fail("Video MP4, MOV veya WebM olmalı.", 415);
+  if (file.size > MAX_VIDEO_BYTES) return fail("Video 50 MB'tan büyük olamaz.", 413);
+
+  const started = Date.now();
+  try {
+    const data = Buffer.from(await file.arrayBuffer());
+    const { facts, model } = await extractReelsFacts({ data, mimeType: file.type });
+    return Response.json({
+      ok: true,
+      assetType: "reels",
+      facts,
+      meta: { model, ms: Date.now() - started },
+    } satisfies ReelsAnalyzeResponse);
+  } catch (err) {
+    return geminiError(err);
   }
 }

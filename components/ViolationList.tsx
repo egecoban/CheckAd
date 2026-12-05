@@ -1,5 +1,6 @@
-import { AlertTriangle, Check, LoaderCircle, Minus, X } from "lucide-react";
+import { AlertTriangle, Check, LoaderCircle, Minus, Play, X } from "lucide-react";
 import { getRule } from "@/lib/rules/config";
+import { clock } from "@/lib/rules/video";
 import type { RuleStatus, Violation } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +48,7 @@ function Row({
   compact,
   onEnter,
   onLeave,
+  onSelect,
   index,
 }: {
   icon: React.ReactNode;
@@ -58,12 +60,26 @@ function Row({
   compact?: boolean;
   onEnter?: () => void;
   onLeave?: () => void;
+  /** Makes the row a button (e.g. jump the video to this second). */
+  onSelect?: () => void;
   /** Position in the list; staggers the entrance animation. */
   index?: number;
 }) {
   return (
     <li
-      tabIndex={interactive ? 0 : undefined}
+      tabIndex={interactive || onSelect ? 0 : undefined}
+      role={onSelect ? "button" : undefined}
+      onClick={onSelect}
+      onKeyDown={
+        onSelect
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onSelect();
+              }
+            }
+          : undefined
+      }
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
       onFocus={onEnter}
@@ -73,8 +89,9 @@ function Row({
         index != null && "animate-row-in",
         "flex gap-3.5 px-5 transition-colors outline-none",
         compact ? "py-2.5" : "py-4",
-        interactive &&
+        (interactive || onSelect) &&
           "cursor-default hover:bg-brand-50/60 focus-visible:bg-brand-50 focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-inset",
+        onSelect && "cursor-pointer",
         active && "bg-brand-50",
       )}
     >
@@ -92,32 +109,44 @@ function Row({
   );
 }
 
-/** Results of a check, worst first. Hovering or focusing a row highlights its box on the image. */
+/**
+ * Results of a check, worst first. Hovering or focusing a row highlights its box on the image.
+ * With `onSelect` (video), rows that point at a second become buttons that jump the video there.
+ */
 export function ViolationList({
   violations,
   activeId,
   onHover,
+  onSelect,
 }: {
   violations: Violation[];
   activeId?: string | null;
   onHover?: (ruleId: string | null) => void;
+  onSelect?: (violation: Violation) => void;
 }) {
+  const seen = new Map<string, number>();
   return (
     <ul className="divide-y divide-brand-100">
       {violations.map((v, i) => {
         const s = STATUS[v.status];
         const Icon = s.icon;
         const hasBox = Boolean(v.box_2d) && v.status !== "na";
+        const seekable = Boolean(onSelect) && v.time_s !== undefined && v.status !== "na";
+        // Video rules can repeat (one VID_003 row per claim); story rule ids stay as they were.
+        const base = v.time_s !== undefined ? `${v.ruleId}@${v.time_s}` : v.ruleId;
+        const n = seen.get(base) ?? 0;
+        seen.set(base, n + 1);
         return (
           <Row
-            key={v.ruleId}
+            key={n ? `${base}#${n}` : base}
             index={i}
             title={v.title}
             active={activeId === v.ruleId}
-            interactive={hasBox}
+            interactive={hasBox && !onSelect}
             compact={v.status === "na"}
-            onEnter={hasBox ? () => onHover?.(v.ruleId) : undefined}
-            onLeave={hasBox ? () => onHover?.(null) : undefined}
+            onEnter={hasBox && !onSelect ? () => onHover?.(v.ruleId) : undefined}
+            onLeave={hasBox && !onSelect ? () => onHover?.(null) : undefined}
+            onSelect={seekable ? () => onSelect?.(v) : undefined}
             icon={
               <span
                 className={cn(
@@ -156,11 +185,21 @@ export function ViolationList({
                     <span>Eşik CheckAd yorumudur</span>
                   </>
                 )}
-                {hasBox && (
+                {seekable ? (
                   <>
                     <span aria-hidden>·</span>
-                    <span>Görselde işaretli</span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-brand-700">
+                      <Play className="size-3 fill-current" aria-hidden />
+                      Videoda {clock(v.time_s!)}
+                    </span>
                   </>
+                ) : (
+                  hasBox && (
+                    <>
+                      <span aria-hidden>·</span>
+                      <span>Görselde işaretli</span>
+                    </>
+                  )
                 )}
               </p>
             )}

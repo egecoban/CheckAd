@@ -1,5 +1,6 @@
-import type { Violation } from "../types";
+import type { OnscreenText, ReelsFacts, Violation } from "../types";
 import uiZones from "@/data/ui-zones.json";
+import { CLAIM_CATEGORIES } from "../claim-categories";
 import type { Zone } from "../pixel";
 import { fillTemplate, getRule } from "./config";
 import {
@@ -13,6 +14,7 @@ import {
   type RuleOutcome,
   type StoryContext,
 } from "./influencer";
+import { vid001, vid002, vid003, videoDisclosures, type ReelsContext } from "./video";
 
 /** Turns a rule outcome into a Violation using the texts and metadata in data/rules.json. */
 export function toViolation(outcome: RuleOutcome): Violation {
@@ -27,11 +29,12 @@ export function toViolation(outcome: RuleOutcome): Violation {
   return {
     ruleId: rule.id,
     status: outcome.status,
-    title: rule.title,
+    title: outcome.title ?? rule.title,
     message,
     article: rule.article,
     interpretation: rule.interpretation,
     box_2d: outcome.box_2d,
+    time_s: outcome.time_s,
     measured: outcome.measured,
     precedentIds: outcome.status === "fail" || outcome.status === "warn" ? rule.precedentIds : [],
   };
@@ -60,6 +63,58 @@ export function evaluateStory(ctx: StoryContext): Violation[] {
     inf004(ctx, { ...disclosure, ...inf004Params }),
     inf005(ctx, { ...disclosure, maxOverlapRatio: inf005Params.maxOverlapRatio, zones }),
     inf006(ctx, { ...disclosure, ...inf006Params }),
+  ];
+  return outcomes.map(toViolation);
+}
+
+function disclosureConfig(): DisclosureConfig {
+  const p = getRule("INF_001").params as DisclosureConfig;
+  return { disclosureWords: p.disclosureWords, excludedPrefixes: p.excludedPrefixes, negations: p.negations };
+}
+
+/** The first on-screen disclosure in a video: VID_001 judges it, INF_004/INF_005 measure it. */
+export function firstVideoDisclosure(facts: ReelsFacts): OnscreenText | undefined {
+  return videoDisclosures(facts, disclosureConfig())[0];
+}
+
+/** Reels rules in evaluation order (shown as the checklist before results arrive). */
+export const REELS_RULE_IDS = ["VID_001", "INF_004", "INF_005", "VID_002", "VID_003"] as const;
+
+/**
+ * Runs every Reels rule (spec §7). INF_004/INF_005 judge the first on-screen disclosure, the one VID_001
+ * judges, against Instagram's Reels UI zones; INF_004 needs ctx.contrastByBox measured on the video frame.
+ */
+export function evaluateReels(ctx: ReelsContext): Violation[] {
+  const inf001Params = getRule("INF_001").params as Parameters<typeof inf001>[1];
+  const disclosure = disclosureConfig();
+  const vid001Params = getRule("VID_001").params as { maxStartSec: number; minVisibleSec: number };
+  const inf004Params = getRule("INF_004").params as { minContrast: number; minHeightRatio: number };
+  const inf005Params = getRule("INF_005").params as { maxOverlapRatio: number; reelsUiZones: keyof typeof uiZones };
+  const zones = uiZones[inf005Params.reelsUiZones] as Zone[];
+
+  // The story rules INF_004/INF_005 run unchanged on the first disclosure, as a one-text "image".
+  const first = firstVideoDisclosure(ctx.facts);
+  const frame: StoryContext = {
+    facts: { texts: first ? [{ content: first.content, box_2d: first.box_2d, kind: "other" }] : [], brands_visible: [] },
+    brandName: ctx.brandName,
+    handle: ctx.handle,
+    caption: "",
+    contrastByBox: ctx.contrastByBox,
+  };
+  // Points the finding at the disclosure's second; "no disclosure" is worded for a video.
+  const atFirst = (o: RuleOutcome): RuleOutcome =>
+    !first
+      ? { ...o, parts: o.parts.map((p) => (p.key === "na_nodisclosure" ? { key: "na_nodisclosure_video" } : p)) }
+      : o.status === "na"
+        ? o
+        : { ...o, time_s: first.start_s };
+
+  const outcomes = [
+    vid001(ctx, { ...disclosure, insufficientTags: inf001Params.insufficientTags, ...vid001Params }),
+    atFirst(inf004(frame, { ...disclosure, ...inf004Params })),
+    atFirst(inf005(frame, { ...disclosure, maxOverlapRatio: inf005Params.maxOverlapRatio, zones })),
+    vid002(ctx),
+    ...vid003(ctx, CLAIM_CATEGORIES),
   ];
   return outcomes.map(toViolation);
 }

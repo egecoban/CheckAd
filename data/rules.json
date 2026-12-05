@@ -122,7 +122,9 @@
         "fail_contrast": "İbare arka fondan yeterince ayrışmıyor: kontrast {contrast}:1, en az {minContrast}:1 olmalı.",
         "fail_size": "İbare çok küçük: yazı yüksekliği görsel yüksekliğinin %{height} oranında, en az %{minHeight} olmalı.",
         "na_measuring": "Kontrast ölçülüyor…",
-        "na_nodisclosure": "Görselde “Reklam” ibaresi olmadığı için değerlendirilmedi."
+        "na_nodisclosure": "Görselde “Reklam” ibaresi olmadığı için değerlendirilmedi.",
+        "na_nodisclosure_video": "Videoda “Reklam” ibaresi olmadığı için değerlendirilmedi.",
+        "fix": "İbareyi büyütün ve arka plandan ayrışan bir zemin üstüne yazın (ör. yarı opak siyah zemin üstüne beyaz yazı)."
       },
       "boxLabels": {
         "fail": "Okunaksız",
@@ -141,12 +143,15 @@
       "precedentIds": [],
       "params": {
         "maxOverlapRatio": 0.2,
-        "uiZones": "instagram_story"
+        "uiZones": "instagram_story",
+        "reelsUiZones": "instagram_reels"
       },
       "messages": {
         "pass": "İbare Instagram arayüzünün altında kalmıyor.",
         "fail": "İbarenin %{overlap} oranındaki kısmı “{zone}” bölgesinde; Instagram bu bölgeyi kendi arayüzüyle kaplıyor.",
-        "na_nodisclosure": "Görselde “Reklam” ibaresi olmadığı için değerlendirilmedi."
+        "na_nodisclosure": "Görselde “Reklam” ibaresi olmadığı için değerlendirilmedi.",
+        "na_nodisclosure_video": "Videoda “Reklam” ibaresi olmadığı için değerlendirilmedi.",
+        "fix": "İbareyi “{zone}” bölgesinin dışına, ekranın üst-orta kısmına taşıyın."
       },
       "boxLabels": {
         "fail": "Arayüz altında"
@@ -178,7 +183,7 @@
       "package": "video",
       "title": "İbare videonun başında görünür",
       "short": "Videoda ibare",
-      "summary": "Videoda ibare ilk saniyelerde görünmeli ve yeterince ekranda kalmalı.",
+      "summary": "Videoda “Reklam” ibaresi ilk saniyelerde görünmeli ve yeterince ekranda kalmalı.",
       "article": "Yön. m. 23/A-4(b)",
       "interpretation": true,
       "precedentIds": [
@@ -188,19 +193,34 @@
         "maxStartSec": 3,
         "minVisibleSec": 3
       },
-      "messages": {}
+      "messages": {
+        "pass": "\"{found}\" ibaresi {start}. saniyede görünüyor ve {visible} saniye ekranda kalıyor.",
+        "fail_none": "Videoda ekranda \"Reklam\" veya \"Tanıtım\" ibaresi yok.",
+        "insufficient": "{tags} {at} görünüyor ama ibare yerine geçmez; yönetmelik yalnızca \"Reklam\" veya \"Tanıtım\" kelimesini kabul ediyor.",
+        "fail_late": "\"{found}\" ibaresi ancak {start}. saniyede görünüyor; izleyici ilk {max} saniyede görmeli.",
+        "fail_short": "\"{found}\" ibaresi yalnızca {visible} saniye ekranda kalıyor; en az {min} saniye kalmalı.",
+        "fix": "İlk {max} saniyede “{label}” etiketini ekleyin ve en az {min} saniye ekranda tutun.",
+        "label_none": "İbare sayılmaz",
+        "label_late": "Geç görünüyor",
+        "label_short": "Kısa görünüyor",
+        "label_pass": "Reklam ibaresi"
+      }
     },
     {
       "id": "VID_002",
       "package": "video",
       "title": "Sesli ibare",
       "short": "Sesli ibare",
-      "summary": "Sesli paylaşımlarda ibare sesli olarak da söylenmeli.",
+      "summary": "Sesli paylaşımlarda yayının başında ibare sesli olarak da söylenmeli.",
       "article": "Yön. m. 23/A-5 (yalnızca sesli paylaşımlarda zorunlu)",
       "interpretation": false,
       "precedentIds": [],
       "params": {},
-      "messages": {}
+      "messages": {
+        "pass": "İbare {at} sesli olarak söyleniyor: \"{quote}\".",
+        "warn_none": "İbare sesli olarak söylenmiyor. Yönetmelik bunu yalnızca sesli paylaşımlarda zorunlu tutuyor; videoda da söylenmesi önerilir.",
+        "fix": "Videonun başında sesli olarak “{brand} hakkında reklam içerir.” deyin."
+      }
     },
     {
       "id": "VID_003",
@@ -212,7 +232,12 @@
       "interpretation": false,
       "precedentIds": [],
       "params": {},
-      "messages": {}
+      "messages": {
+        "pass": "Videoda riskli bir iddia bulunmadı.",
+        "fail": "{at}: \"{quote}\". Gıda ve takviye edici gıdalarda hastalık tedavi/önleme iddiası yasak; hukuki inceleme önerilir.",
+        "warn": "{at}: \"{quote}\". Bu tür bir iddianın ispatlanabilir olması gerekir; hukuki inceleme önerilir.",
+        "fix": "{atKi} “{quote}” cümlesini kesin veya yeniden çekin."
+      }
     }
   ]
 }

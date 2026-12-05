@@ -1,0 +1,372 @@
+import { describe, expect, it } from "vitest";
+import { CLAIM_CATEGORIES } from "@/lib/claim-categories";
+import { reelsSuggestions } from "@/lib/fix";
+import { boxKey } from "@/lib/pixel";
+import { reelsTimeline } from "@/lib/reels-view";
+import { evaluateReels, summarize } from "@/lib/rules/engine";
+import {
+  clock,
+  clockAt,
+  vid001,
+  vid002,
+  vid003,
+  videoDisclosures,
+  videoInsufficientTags,
+  type ReelsContext,
+} from "@/lib/rules/video";
+import type { Box2D, Claim, OnscreenText, ReelsFacts } from "@/lib/types";
+
+const DISCLOSURE = {
+  disclosureWords: ["reklam", "tanıtım"],
+  excludedPrefixes: ["reklamsız", "reklamcı", "reklamveren", "tanıtımsız"],
+  negations: ["değil"],
+};
+const P001 = {
+  ...DISCLOSURE,
+  insufficientTags: ["#işbirliği", "#ad", "#sponsored"],
+  maxStartSec: 3,
+  minVisibleSec: 3,
+};
+
+const BOTTOM_RIGHT: Box2D = [900, 600, 930, 760];
+const TOP_CENTER: Box2D = [130, 200, 160, 800];
+
+function text(content: string, start_s: number, end_s: number, box_2d: Box2D = TOP_CENTER): OnscreenText {
+  return { content, start_s, end_s, box_2d };
+}
+
+function facts(extra: Partial<ReelsFacts> = {}): ReelsFacts {
+  return {
+    duration_s: 24,
+    onscreen_texts: [],
+    spoken_disclosure: { present: false, start_s: null, quote: null },
+    claims: [],
+    ...extra,
+  };
+}
+
+function ctx(f: Partial<ReelsFacts> = {}, extra: Partial<ReelsContext> = {}): ReelsContext {
+  return { facts: facts(f), brandName: "Lumi Cosmetics", handle: "lumicosmetics", ...extra };
+}
+
+/** The demo video as described in spec §11. */
+const DEMO_CLAIMS: Claim[] = [
+  { t: 7.2, quote: "iki haftada kırışıklıklarım tamamen yok oldu", category: "absolute_result" },
+  { t: 14, quote: "dermatoloğum önerdi", category: "professional_endorsement" },
+];
+const DEMO = ctx({
+  onscreen_texts: [text("Yeni serum favorim", 0, 24), text("#işbirliği", 18, 21.5, BOTTOM_RIGHT)],
+  claims: DEMO_CLAIMS,
+});
+
+describe("clock", () => {
+  it("formats seconds like a video player", () => {
+    expect(clock(0)).toBe("0:00");
+    expect(clock(7.2)).toBe("0:07");
+    expect(clock(7.9)).toBe("0:07");
+    expect(clock(14)).toBe("0:14");
+    expect(clock(75)).toBe("1:15");
+  });
+
+  it("adds the Turkish locative suffix the way the time is read aloud", () => {
+    expect(clockAt(7.2)).toBe("0:07'de");
+    expect(clockAt(14)).toBe("0:14'te");
+    expect(clockAt(18)).toBe("0:18'de");
+    expect(clockAt(3)).toBe("0:03'te");
+    expect(clockAt(6)).toBe("0:06'da");
+    expect(clockAt(9)).toBe("0:09'da");
+    expect(clockAt(10)).toBe("0:10'da");
+    expect(clockAt(20)).toBe("0:20'de");
+    expect(clockAt(40)).toBe("0:40'ta");
+    expect(clockAt(0)).toBe("0:00'da");
+    expect(clockAt(60)).toBe("1:00'de");
+    expect(clockAt(7.2, true)).toBe("0:07'deki");
+    expect(clockAt(14, true)).toBe("0:14'teki");
+  });
+});
+
+describe("videoDisclosures", () => {
+  it("uses the same disclosure definition as INF_001", () => {
+    const f = facts({
+      onscreen_texts: [
+        text("#işbirliği", 1, 5),
+        text("Reklamsız hayat", 2, 5),
+        text("Reklam değil", 3, 5),
+        text("#reklam", 8, 10),
+        text("Reklam · Lumi Cosmetics", 0.5, 4),
+      ],
+    });
+    expect(videoDisclosures(f, DISCLOSURE).map((t) => t.content)).toEqual(["Reklam · Lumi Cosmetics", "#reklam"]);
+  });
+
+  it("finds look-alike tags", () => {
+    const f = facts({ onscreen_texts: [text("#İşbirliği #ad", 18, 21)] });
+    expect(videoInsufficientTags(f, P001.insufficientTags).map((w) => w.tag)).toEqual(["#İşbirliği", "#ad"]);
+  });
+});
+
+describe("VID_001", () => {
+  it("fails when there is no disclosure at all", () => {
+    const o = vid001(ctx(), P001);
+    expect(o.status).toBe("fail");
+    expect(o.parts).toEqual([{ key: "fail_none" }]);
+    expect(o.time_s).toBeUndefined();
+  });
+
+  it("names #işbirliği and its second when it is the only tag (demo video)", () => {
+    const o = vid001(DEMO, P001);
+    expect(o.status).toBe("fail");
+    expect(o.parts.map((p) => p.key)).toEqual(["fail_none", "insufficient"]);
+    expect(o.parts[1].params).toEqual({ tags: '"#işbirliği"', at: "0:18'de" });
+    expect(o.time_s).toBe(18);
+    expect(o.box_2d).toEqual(BOTTOM_RIGHT);
+    expect(o.measured?.reason).toBe("none");
+  });
+
+  it("passes when the disclosure appears early and stays long enough", () => {
+    const o = vid001(ctx({ onscreen_texts: [text("Reklam · Lumi Cosmetics", 0.5, 5)] }), P001);
+    expect(o.status).toBe("pass");
+    expect(o.time_s).toBe(0.5);
+    expect(o.measured).toMatchObject({ reason: "ok", startSec: 0.5, visibleSec: 4.5 });
+  });
+
+  it("fails when the disclosure appears too late", () => {
+    const o = vid001(ctx({ onscreen_texts: [text("#reklam", 18, 21.5, BOTTOM_RIGHT)] }), P001);
+    expect(o.status).toBe("fail");
+    expect(o.parts.map((p) => p.key)).toEqual(["fail_late"]);
+    expect(o.parts[0].params).toMatchObject({ found: "#reklam", start: "18", max: "3" });
+    expect(o.time_s).toBe(18);
+    expect(o.measured?.reason).toBe("late");
+  });
+
+  it("fails when the disclosure is on screen too briefly", () => {
+    const o = vid001(ctx({ onscreen_texts: [text("Reklam", 1, 2.5)] }), P001);
+    expect(o.status).toBe("fail");
+    expect(o.parts.map((p) => p.key)).toEqual(["fail_short"]);
+    expect(o.parts[0].params).toMatchObject({ visible: "1,5", min: "3" });
+    expect(o.measured?.reason).toBe("short");
+  });
+
+  it("reports both problems when late and brief", () => {
+    const o = vid001(ctx({ onscreen_texts: [text("Reklam", 10, 11)] }), P001);
+    expect(o.parts.map((p) => p.key)).toEqual(["fail_late", "fail_short"]);
+  });
+
+  it("treats the thresholds as inclusive", () => {
+    expect(vid001(ctx({ onscreen_texts: [text("Reklam", 3, 6)] }), P001).status).toBe("pass");
+  });
+
+  it("judges the earliest disclosure", () => {
+    const o = vid001(ctx({ onscreen_texts: [text("#reklam", 18, 22), text("Reklam", 0, 4)] }), P001);
+    expect(o.status).toBe("pass");
+    expect(o.time_s).toBe(0);
+  });
+
+  it("reads thresholds from params", () => {
+    const o = vid001(ctx({ onscreen_texts: [text("Reklam", 4, 9)] }), { ...P001, maxStartSec: 5 });
+    expect(o.status).toBe("pass");
+  });
+});
+
+describe("VID_002", () => {
+  it("warns when the disclosure is not spoken", () => {
+    const o = vid002(ctx());
+    expect(o.status).toBe("warn");
+    expect(o.parts).toEqual([{ key: "warn_none" }]);
+  });
+
+  it("passes when it is spoken, pointing at its second", () => {
+    const o = vid002(
+      ctx({ spoken_disclosure: { present: true, start_s: 1.5, quote: "Lumi hakkında reklam içerir" } }),
+    );
+    expect(o.status).toBe("pass");
+    expect(o.time_s).toBe(1.5);
+    expect(o.parts[0].params).toEqual({ at: "0:01'de", quote: "Lumi hakkında reklam içerir" });
+  });
+});
+
+describe("VID_003", () => {
+  it("gives one row per risky claim at its category's risk (demo video)", () => {
+    const rows = vid003(DEMO, CLAIM_CATEGORIES);
+    expect(rows.map((r) => [r.status, r.time_s, r.measured?.category])).toEqual([
+      ["warn", 7.2, "absolute_result"],
+      ["warn", 14, "professional_endorsement"],
+    ]);
+    expect(rows[0].title).toBe("Kesin ve hızlı sonuç iddiası");
+    expect(rows[0].parts[0]).toEqual({
+      key: "warn",
+      params: { at: "0:07'de", quote: DEMO_CLAIMS[0].quote, label: "Kesin ve hızlı sonuç iddiası" },
+    });
+  });
+
+  it("fails health claims", () => {
+    const rows = vid003(ctx({ claims: [{ t: 3, quote: "egzamayı tedavi ediyor", category: "health_treatment" }] }), CLAIM_CATEGORIES);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].status).toBe("fail");
+  });
+
+  it("does not list claims that are not risky, nor unknown categories", () => {
+    const rows = vid003(
+      ctx({
+        claims: [
+          { t: 2, quote: "kokusu çok güzel", category: "other" },
+          { t: 4, quote: "?", category: "made_up" },
+        ],
+      }),
+      CLAIM_CATEGORIES,
+    );
+    expect(rows).toEqual([{ ruleId: "VID_003", status: "pass", parts: [{ key: "pass" }] }]);
+  });
+
+  it("sorts rows by time", () => {
+    const rows = vid003(ctx({ claims: [...DEMO_CLAIMS].reverse() }), CLAIM_CATEGORIES);
+    expect(rows.map((r) => r.time_s)).toEqual([7.2, 14]);
+  });
+
+  it("takes risk levels from the categories data", () => {
+    const strict = CLAIM_CATEGORIES.map((c) => (c.id === "absolute_result" ? { ...c, risk: "fail" as const } : c));
+    expect(vid003(DEMO, strict)[0].status).toBe("fail");
+  });
+});
+
+describe("evaluateReels", () => {
+  it("demo video (spec §11): VID_001 fail at 0:18, no spoken disclosure, two risky claims", () => {
+    const vs = evaluateReels(DEMO);
+    const by = (id: string) => vs.filter((v) => v.ruleId === id);
+
+    const [v1] = by("VID_001");
+    expect(v1.status).toBe("fail");
+    expect(v1.time_s).toBe(18);
+    expect(v1.message).toContain('"#işbirliği" 0:18\'de görünüyor');
+    expect(v1.precedentIds).toEqual(["RK374_INFLUENCER"]);
+    expect(v1.interpretation).toBe(true);
+
+    for (const id of ["INF_004", "INF_005"]) {
+      const [v] = by(id);
+      expect(v.status).toBe("na");
+      expect(v.message).toBe("Videoda “Reklam” ibaresi olmadığı için değerlendirilmedi.");
+      expect(v.time_s).toBeUndefined();
+    }
+
+    expect(by("VID_002")[0].status).toBe("warn");
+
+    const claims = by("VID_003");
+    expect(claims.map((v) => [v.status, v.time_s, v.title])).toEqual([
+      ["warn", 7.2, "Kesin ve hızlı sonuç iddiası"],
+      ["warn", 14, "Doktor/uzman/akademik unvan atfı"],
+    ]);
+    expect(claims[0].message).toBe(
+      "0:07'de: \"iki haftada kırışıklıklarım tamamen yok oldu\". Bu tür bir iddianın ispatlanabilir olması gerekir; hukuki inceleme önerilir.",
+    );
+
+    const s = summarize(vs);
+    expect(s.count).toEqual({ fail: 1, warn: 3, pass: 0, na: 2 });
+  });
+
+  it("a late disclosure in the bottom corner fails VID_001 and INF_005 (Reels UI zones)", () => {
+    const tag = text("#reklam", 18, 21.5, BOTTOM_RIGHT);
+    const vs = evaluateReels(ctx({ onscreen_texts: [tag] }, { contrastByBox: { [boxKey(BOTTOM_RIGHT)]: 1.6 } }));
+    const get = (id: string) => vs.find((v) => v.ruleId === id)!;
+
+    expect(get("VID_001").status).toBe("fail");
+    const inf005 = get("INF_005");
+    expect(inf005.status).toBe("fail");
+    expect(inf005.measured?.zone).toBe("Alt açıklama ve profil alanı");
+    expect(inf005.time_s).toBe(18);
+    const inf004 = get("INF_004");
+    expect(inf004.status).toBe("fail");
+    expect(inf004.time_s).toBe(18);
+    expect(inf004.message).toContain("kontrast 1,6:1");
+  });
+
+  it("INF_004 waits for the frame measurement", () => {
+    const vs = evaluateReels(ctx({ onscreen_texts: [text("Reklam", 0, 5)] }));
+    const inf004 = vs.find((v) => v.ruleId === "INF_004")!;
+    expect(inf004.status).toBe("na");
+    expect(inf004.message).toBe("Kontrast ölçülüyor…");
+  });
+
+  it("a clean video passes every on-screen check", () => {
+    const vs = evaluateReels(
+      ctx(
+        {
+          onscreen_texts: [text("Reklam · Lumi Cosmetics", 0, 5)],
+          spoken_disclosure: { present: true, start_s: 0.5, quote: "Lumi Cosmetics hakkında reklam içerir" },
+        },
+        { contrastByBox: { [boxKey(TOP_CENTER)]: 8 } },
+      ),
+    );
+    expect(summarize(vs).ok).toBe(true);
+    expect(vs.map((v) => [v.ruleId, v.status])).toEqual([
+      ["VID_001", "pass"],
+      ["INF_004", "pass"],
+      ["INF_005", "pass"],
+      ["VID_002", "pass"],
+      ["VID_003", "pass"],
+    ]);
+  });
+});
+
+describe("reelsSuggestions", () => {
+  it("gives one suggestion per problem, in video order (demo video)", () => {
+    const s = reelsSuggestions(evaluateReels(DEMO), "Lumi Cosmetics", "lumicosmetics");
+    expect(s.map((x) => [x.ruleId, x.time_s])).toEqual([
+      ["VID_001", 0],
+      ["VID_002", undefined],
+      ["VID_003", 7.2],
+      ["VID_003", 14],
+    ]);
+    expect(s[0].text).toBe("İlk 3 saniyede “Reklam · Lumi Cosmetics” etiketini ekleyin ve en az 3 saniye ekranda tutun.");
+    expect(s[1].text).toBe("Videonun başında sesli olarak “Lumi Cosmetics hakkında reklam içerir.” deyin.");
+    expect(s[2].text).toBe("0:07'deki “iki haftada kırışıklıklarım tamamen yok oldu” cümlesini kesin veya yeniden çekin.");
+    expect(s[3].text).toBe("0:14'teki “dermatoloğum önerdi” cümlesini kesin veya yeniden çekin.");
+  });
+
+  it("names the UI zone to move the disclosure out of", () => {
+    const vs = evaluateReels(
+      ctx({ onscreen_texts: [text("#reklam", 0, 5, BOTTOM_RIGHT)] }, { contrastByBox: { [boxKey(BOTTOM_RIGHT)]: 8 } }),
+    );
+    const s = reelsSuggestions(vs, "Lumi Cosmetics", "lumicosmetics");
+    expect(s.map((x) => x.ruleId)).toContain("INF_005");
+    expect(s.find((x) => x.ruleId === "INF_005")!.text).toContain("“Alt açıklama ve profil alanı”");
+  });
+
+  it("falls back to the @handle phrase when no brand name is given", () => {
+    const s = reelsSuggestions(evaluateReels(DEMO), "", "lumicosmetics");
+    expect(s[0].text).toContain("“Reklam · @lumicosmetics tarafından sağlandı”");
+  });
+});
+
+describe("reelsTimeline", () => {
+  it("demo video: a red band for #işbirliği at 0:18 and a marker per risky claim", () => {
+    const { bands, markers, collisionZone } = reelsTimeline(DEMO.facts, evaluateReels(DEMO));
+    expect(bands).toEqual([
+      expect.objectContaining({ start: 18, end: 21.5, tone: "fail", label: "İbare sayılmaz", box_2d: BOTTOM_RIGHT }),
+    ]);
+    expect(markers.map((m) => [m.t, m.tone, m.label])).toEqual([
+      [7.2, "warn", "Kesin ve hızlı sonuç iddiası"],
+      [14, "warn", "Doktor/uzman/akademik unvan atfı"],
+    ]);
+    expect(collisionZone).toBeNull();
+  });
+
+  it("a late disclosure under the UI names both problems and tints the zone", () => {
+    const c = ctx({ onscreen_texts: [text("#reklam", 18, 21.5, BOTTOM_RIGHT)] }, { contrastByBox: { [boxKey(BOTTOM_RIGHT)]: 8 } });
+    const { bands, collisionZone } = reelsTimeline(c.facts, evaluateReels(c));
+    expect(bands.map((b) => [b.tone, b.label])).toEqual([["fail", "Geç görünüyor · Arayüz altında"]]);
+    expect(collisionZone?.name).toBe("Alt açıklama ve profil alanı");
+  });
+
+  it("a clean disclosure is a green band; a spoken disclosure is a green marker", () => {
+    const c = ctx(
+      {
+        onscreen_texts: [text("Reklam · Lumi Cosmetics", 0, 5)],
+        spoken_disclosure: { present: true, start_s: 0.5, quote: "Lumi Cosmetics hakkında reklam içerir" },
+      },
+      { contrastByBox: { [boxKey(TOP_CENTER)]: 8 } },
+    );
+    const { bands, markers } = reelsTimeline(c.facts, evaluateReels(c));
+    expect(bands.map((b) => [b.tone, b.label])).toEqual([["pass", "Reklam ibaresi"]]);
+    expect(markers.map((m) => [m.t, m.tone])).toEqual([[0.5, "pass"]]);
+  });
+});

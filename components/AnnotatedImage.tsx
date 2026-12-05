@@ -9,14 +9,14 @@ export type Annotation = {
   tone: "fail" | "warn" | "pass" | "neutral";
 };
 
-const toneClass: Record<Annotation["tone"], string> = {
+export const toneClass: Record<Annotation["tone"], string> = {
   fail: "border-fail-mark bg-fail-mark/15 shadow-[0_0_0_3px_rgb(224_56_75/0.25)]",
   warn: "border-warn-mark bg-warn-mark/15 shadow-[0_0_0_3px_rgb(229_165_10/0.25)]",
   pass: "border-pass-mark bg-pass-mark/10",
   neutral: "border-brand-400 bg-brand-400/10",
 };
 
-const labelClass: Record<Annotation["tone"], string> = {
+export const labelClass: Record<Annotation["tone"], string> = {
   fail: "bg-fail text-white",
   warn: "bg-warn-mark text-ink",
   pass: "bg-pass text-white",
