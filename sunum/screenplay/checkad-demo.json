@@ -1,0 +1,152 @@
+{
+  "$schema": "https://raw.githubusercontent.com/gmpetrov/agent-screenplay/main/schema/scenario.schema.json",
+  "name": "checkad-demo",
+  "url": "http://localhost:3100/demo",
+  "viewport": {
+    "width": 1600,
+    "height": 900
+  },
+  "scale": 2,
+  "locale": "tr-TR",
+  "style": {
+    "background": {
+      "gradient": [
+        "#f5f3fa",
+        "#ece6fb",
+        "#cdbcf5"
+      ],
+      "angle": 135
+    },
+    "padding": 56,
+    "radius": 18,
+    "shadow": true,
+    "accent": "#6634dc",
+    "cursor": "arrow",
+    "click": "ripple",
+    "maxZoom": 1.6,
+    "cards": true,
+    "captions": true
+  },
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "steps": [
+    {
+      "title": "CheckAd",
+      "subtitle": "Influencer içeriği yayına girmeden önce, tek akışta"
+    },
+    {
+      "zoomTo": "css=iframe[title^='Influencer']",
+      "duration": 2.4,
+      "zoom": false,
+      "say": "Solda ajansın kampanya panosu, sağda influencer'ın telefonu. İkisi aynı kaydı görüyor."
+    },
+    {
+      "click": "css=iframe[title^='Influencer'] >> internal:control=enter-frame >> internal:role=button[name=\"2 story gönder\"i]",
+      "say": "@damlademirci story'lerini telefondan gönderiyor; diğer influencer'ların story ve Reels'leri de akıyor."
+    },
+    {
+      "pause": 2
+    },
+    {
+      "zoomTo": "css=iframe[title^='Ajans'] >> internal:control=enter-frame >> section[aria-label='Kampanya panosu']",
+      "duration": 3,
+      "say": "CheckAd her içeriği saniyeler içinde kontrol ediyor ve sütunlara ayırıyor."
+    },
+    {
+      "wait": "css=iframe[title^='Ajans'] >> internal:control=enter-frame >> section[aria-label='Kampanya panosu'] > div:first-child p:text-is('Boş')",
+      "timeout": 60
+    },
+    {
+      "hold": 1.2,
+      "zoomTo": "css=iframe[title^='Ajans'] >> internal:control=enter-frame >> section[aria-label='Kampanya panosu']",
+      "duration": 1.5,
+      "zoom": false
+    },
+    {
+      "click": "css=iframe[title^='Ajans'] >> internal:control=enter-frame >> internal:role=button[name=\"damla-b.png ayrıntıları\"i]",
+      "say": "Hatalı story: tedavi iddiası görselin üstünde işaretli."
+    },
+    {
+      "highlight": "css=iframe[title^='Ajans'] >> internal:control=enter-frame >> [role=dialog] :text-is('Hastalık tedavi/önleme iddiası') >> xpath=../..",
+      "text": "İhlal + yönetmelik maddesi",
+      "duration": 2.6,
+      "say": "Yanında ihlalin dayanağı: Yönetmelik m. 7 ve m. 8/3."
+    },
+    {
+      "scroll": "css=iframe[title^='Ajans'] >> internal:control=enter-frame >> [role=dialog] article:has-text('Reklam Kurulu, 374. toplantı')",
+      "zoom": false
+    },
+    {
+      "highlight": "css=iframe[title^='Ajans'] >> internal:control=enter-frame >> [role=dialog] article:has-text('Reklam Kurulu, 374. toplantı')",
+      "text": "Gerçek Reklam Kurulu emsali",
+      "duration": 2.8,
+      "say": "Ve gerçek bir Reklam Kurulu kararı: 374. toplantı, durdurma kararı."
+    },
+    {
+      "click": "css=iframe[title^='Ajans'] >> internal:control=enter-frame >> [role=dialog] button:text-is('Gönder')",
+      "say": "Revize mesajı hazır yazılmış. Tek tıkla influencer'a gidiyor."
+    },
+    {
+      "press": "Escape",
+      "zoom": false
+    },
+    {
+      "callout": "css=iframe[title^='Ajans'] >> internal:control=enter-frame >> article[data-flip]:has-text('@nisaakgun')",
+      "text": "Ajan etiketi ekledi, kod yeniden okudu",
+      "duration": 2.6,
+      "say": "Yalnızca etiketi eksik olan içeriği ajan kendisi düzeltiyor ve yeniden kontrol ediyor."
+    },
+    {
+      "click": "css=iframe[title^='Ajans'] >> internal:control=enter-frame >> article[data-flip]:has-text('@nisaakgun') >> internal:role=button[name=\"Onayla\"i]",
+      "say": "Ajans tek tıkla onaylıyor."
+    },
+    {
+      "callout": "css=iframe[title^='Influencer'] >> internal:control=enter-frame >> article:has-text('Revize yolla') >> :text-is('Revize istendi')",
+      "text": "Mesaj ve işaretli görsel telefonda",
+      "duration": 2.8,
+      "say": "Influencer mesajı ve işaretli görseli telefonunda görüyor."
+    },
+    {
+      "click": "css=iframe[title^='Influencer'] >> internal:control=enter-frame >> internal:role=button[name=\"Revize yolla\"i]",
+      "say": "Düzeltilmiş halini yolluyor. Revize maili yok, WhatsApp yok, Google Form yok."
+    },
+    {
+      "wait": "css=iframe[title^='Ajans'] >> internal:control=enter-frame >> section[aria-label='Kampanya panosu'] > div:nth-child(4) article:has-text('damla-b')",
+      "timeout": 60
+    },
+    {
+      "highlight": "css=iframe[title^='Ajans'] >> internal:control=enter-frame >> section[aria-label='Kampanya panosu'] > div:nth-child(4) article:has-text('damla-b')",
+      "text": "v2 yeniden kontrol edildi: yayına hazır",
+      "duration": 3,
+      "say": "Yeni versiyon aynı kayıtta tekrar kontrol ediliyor: yayına hazır. Tek ekran, tek kayıt."
+    },
+    {
+      "click": "css=iframe[title^='Ajans'] >> internal:control=enter-frame >> internal:role=button[name=\"reels-bad.mp4 ayrıntıları\"i]",
+      "say": "Reels'te de aynı akış: AI Agent videoyu izliyor ve dinliyor."
+    },
+    {
+      "click": "css=iframe[title^='Ajans'] >> internal:control=enter-frame >> [role=dialog] >> internal:role=button[name=\"0:04: İki haftada\"i]",
+      "say": "Riskli cümleye tıklayınca video o saniyeye atlıyor."
+    },
+    {
+      "zoomTo": "css=iframe[title^='Ajans'] >> internal:control=enter-frame >> [role=dialog] video",
+      "duration": 2.2
+    },
+    {
+      "press": "Escape",
+      "zoom": false
+    },
+    {
+      "callout": "css=iframe[title^='Ajans'] >> internal:control=enter-frame >> internal:role=button[name=\"Denetim dosyası\"i]",
+      "text": "Denetim dosyası: bütün kampanya tek uyum raporunda",
+      "duration": 3.2
+    },
+    {
+      "end": "Yayından önce, tek akışta",
+      "subtitle": "CheckAd · kontrol · ajan düzeltmesi · revize · onay"
+    }
+  ]
+}

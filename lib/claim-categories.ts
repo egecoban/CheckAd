@@ -1,9 +1,9 @@
 import data from "@/data/claim-categories.json";
 
 /**
- * Risky-claim categories (data/claim-categories.json), shared by story and Reels. Gemini tags each claim
+ * Risky-claim categories (data/claim-categories.json), shared by story and Reels. AI Agent tags each claim
  * with one id; the matching CLM_* rule in data/rules.json decides the status. `description` is the
- * English wording shown to Gemini in the prompt.
+ * English wording shown to AI Agent in the prompt.
  */
 export type ClaimCategory = {
   id: string;

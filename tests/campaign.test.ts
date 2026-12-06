@@ -33,7 +33,7 @@ describe("evidence files", () => {
 });
 
 describe("needsLabel", () => {
-  // Gemini's reading of a real story: “#REKLAM | @HerbaDoga_TR” at the top, readable.
+  // AI Agent's reading of a real story: “#REKLAM | @HerbaDoga_TR” at the top, readable.
   const tag: StoryText = { content: "#REKLAM", box_2d: [119, 197, 170, 391], kind: "hashtag" };
   const mention: StoryText = { content: "@HerbaDoga_TR", box_2d: [121, 438, 174, 806], kind: "mention" };
   const read = (texts: StoryText[], contrast = 9) =>

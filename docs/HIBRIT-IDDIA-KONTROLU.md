@@ -4,12 +4,12 @@
 
 ## Sorun
 
-CheckAd bugün yalnızca m. 23/A'nın şekil kurallarına (INF_001–006: ibare, reklam veren adı, sıra, okunabilirlik, arayüz çakışması, caption) bakıyor. Gemini görseldeki **bütün** yazıları okuyor, ama "İki haftada kırışıklıklarım tamamen yok oldu", "Kolay parayı katladım", "Kimse bilmezken hemen girin" gibi cümleleri değerlendiren bir kural yok. Bu ifadeler aldatıcı reklam (6502 m. 61, Yön. m. 7), akademik/uzman unvanı (m. 7/5-g), tedavi iddiası (m. 8/3 ve kozmetik mevzuatı) ve yasa dışı şans oyunu (m. 27/3) kapsamına girebiliyor.
+CheckAd bugün yalnızca m. 23/A'nın şekil kurallarına (INF_001–006: ibare, reklam veren adı, sıra, okunabilirlik, arayüz çakışması, caption) bakıyor. AI Agent görseldeki **bütün** yazıları okuyor, ama "İki haftada kırışıklıklarım tamamen yok oldu", "Kolay parayı katladım", "Kimse bilmezken hemen girin" gibi cümleleri değerlendiren bir kural yok. Bu ifadeler aldatıcı reklam (6502 m. 61, Yön. m. 7), akademik/uzman unvanı (m. 7/5-g), tedavi iddiası (m. 8/3 ve kozmetik mevzuatı) ve yasa dışı şans oyunu (m. 27/3) kapsamına girebiliyor.
 
 ## Seçenekler
 
-1. **Gemini serbest yorumlasın** ("bu görseli mevzuata göre değerlendir"). Reddedildi: madde numarası, ceza ya da emsal uydurabilir; aynı görselde farklı karar verebilir; test edilemez; "Gemini yalnızca gerçekleri çıkarır, kararı kod verir" ilkesini bozar.
-2. **Hibrit (seçilen).** Gemini her yazıyı okur ve riskli ifadeleri **kapalı bir kategori listesine** göre sınıflandırır (alıntı + kutu + kategori). Durumu (ihlal/riskli), madde numarasını, mesajı ve emsali **bizim kodumuz** `data/rules.json`'dan verir. Model hiçbir zaman madde numarası ya da hukuki hüküm yazmaz.
+1. **AI Agent serbest yorumlasın** ("bu görseli mevzuata göre değerlendir"). Reddedildi: madde numarası, ceza ya da emsal uydurabilir; aynı görselde farklı karar verebilir; test edilemez; "AI Agent yalnızca gerçekleri çıkarır, kararı kod verir" ilkesini bozar.
+2. **Hibrit (seçilen).** AI Agent her yazıyı okur ve riskli ifadeleri **kapalı bir kategori listesine** göre sınıflandırır (alıntı + kutu + kategori). Durumu (ihlal/riskli), madde numarasını, mesajı ve emsali **bizim kodumuz** `data/rules.json`'dan verir. Model hiçbir zaman madde numarası ya da hukuki hüküm yazmaz.
 
 ## Karar
 
@@ -29,7 +29,7 @@ CheckAd bugün yalnızca m. 23/A'nın şekil kurallarına (INF_001–006: ibare,
 
 - Hiç riskli ifade yoksa tek satır: **CLM_000 "Riskli ifadeler" → pass** ("Görselde riskli ifade bulunmadı.").
 - Mesajlar hüküm vermez: "… iddiası. Kanıtlanamıyorsa aldatıcı reklam sayılabilir; hukuki inceleme önerilir."
-- İlk sürümde **yalnızca görsel** taranır. Caption Gemini'ye gitmediği için (spec §6.1) caption taraması sonraki adım.
+- İlk sürümde **yalnızca görsel** taranır. Caption AI Agent'a gitmediği için (spec §6.1) caption taraması sonraki adım.
 - Etiket düzeltmesi iddiaları silmez; iddia varsa düzeltme sonrası sonuç "Yayından önce gözden geçirin" kalır. Bu beklenen davranış.
 - ⚠️ m. 27/3'ün metni doğrulanmadı. Sunumdan önce RG 1 Temmuz 2026 (sayı 33297) metninden teyit edilmeli; teyit edilemezse dayanak "Yön. m. 7" olarak gösterilir.
 - Emsal: Bu kategoriler için doğrulanmış Reklam Kurulu kararı yok; `precedentIds` boş kalır, **emsal uydurulmaz**.
@@ -41,17 +41,17 @@ Jüriye tek cümle: *"Yapay zekâ okur ve sınıflandırır; hangi maddenin ihla
 
 Yukarıdaki tablo şu düzeltmelerle uygulandı (geçerli olan bu bölümdür):
 
-- **Kategori adı `gambling`** (`illegal_gambling` değil). Gemini'ye yalnızca gözlem olarak tarif edilir ("promotes betting, casino, slots or jackpots"); yasallık ifadesi geçmez.
+- **Kategori adı `gambling`** (`illegal_gambling` değil). AI Agent'a yalnızca gözlem olarak tarif edilir ("promotes betting, casino, slots or jackpots"); yasallık ifadesi geçmez.
 - **CLM_GAMBLING `warn`** (tabloda `fail`). Mesaj: "Bahis/şans oyunu içeriği tespit edildi: {alıntılar}. Lisanslı bir operatöre ait değilse reklamı yasaktır; hukuki inceleme önerilir." Yalnızca `gambling_ui` varsa: "Görselde şans oyunu/bahis arayüzü var. …"
-- **`other_risk` / CLM_OTHER yok.** Gemini yalnızca listedeki 9 kategoriyi döndürür.
-- **CLM_DENIAL `fail` (eklendi 5 Aralık 2026):** "reklam falan değil" gibi reklamı inkâr eden ifade. Hem kod (olumsuzlanmış "reklam/tanıtım" satırları: görsel, caption, Reels ekran yazısı) hem Gemini (`ad_denial`: başka sözcüklerle ya da sesli inkâr) besler; aynı yeri gösterenler birleşir. Satır Instagram arayüzünün altında kalıyorsa mesaj bunu da söyler.
-- **Tek kategori kaynağı:** `data/claim-categories.json` (id + Gemini'ye gösterilen İngilizce tanım). Şemadaki enum ve prompt listesi buradan üretilir; `lib/types.ts`'te ayrı bir liste yok.
+- **`other_risk` / CLM_OTHER yok.** AI Agent yalnızca listedeki 9 kategoriyi döndürür.
+- **CLM_DENIAL `fail` (eklendi 5 Aralık 2026):** "reklam falan değil" gibi reklamı inkâr eden ifade. Hem kod (olumsuzlanmış "reklam/tanıtım" satırları: görsel, caption, Reels ekran yazısı) hem AI Agent (`ad_denial`: başka sözcüklerle ya da sesli inkâr) besler; aynı yeri gösterenler birleşir. Satır Instagram arayüzünün altında kalıyorsa mesaj bunu da söyler.
+- **Tek kategori kaynağı:** `data/claim-categories.json` (id + AI Agent'a gösterilen İngilizce tanım). Şemadaki enum ve prompt listesi buradan üretilir; `lib/types.ts`'te ayrı bir liste yok.
 - **Durum tek yerde:** fail/warn yalnızca `data/rules.json` → `params.status`. `claim-categories.json`'da `risk` alanı yok.
 - **Ortak kural seti:** CLM_* kuralları story ve Reels için ortak. Reels'te VID_003 aynı kuralları kutu yerine saniyeyle çalıştırır; `rules.json`'daki eski VID_003 kaydı kaldırıldı.
 - **Bütün dayanaklarda** `"_verify": "RG 33297 metninden teyit edilecek"` notu var (yalnızca m. 27/3'te değil).
 - Dayanaklar tablodaki gibi (CLM_EARNINGS: "6502 m. 61, Yön. m. 7"). CLM_000 özet satırı: "6502 m. 61, Yön. m. 7, m. 7/5-g, m. 8/3, m. 27/3".
 - Mesajlarda alıntılar tırnak içinde listelenir, ardından ek gelmez: "“İki haftada kırışıklıklarım tamamen yok oldu!” kesin sonuç iddiası içeriyor. Kanıtlanamıyorsa aldatıcı reklam sayılabilir; hukuki inceleme önerilir."
-- Demo: `public/demo/story-test-iddia.png` (kurgusal Lumi Cosmetics serumu); kayıtlı Gemini çıktısı `data/demo-facts.json`'da. Canlı Gemini üç iddiayı doğru kategoride, iki satırlık cümleyi tek kutuda döndürdü; mevcut `story-test.png` için `claims: []` döndü.
+- Demo: `public/demo/story-test-iddia.png` (kurgusal Lumi Cosmetics serumu); kayıtlı AI Agent çıktısı `data/demo-facts.json`'da. Canlı AI Agent üç iddiayı doğru kategoride, iki satırlık cümleyi tek kutuda döndürdü; mevcut `story-test.png` için `claims: []` döndü.
 
 Aşağıdaki devir prompt'u tarihsel kayıttır; yukarıdaki düzeltmelerden önce yazıldı.
 
@@ -66,9 +66,9 @@ Sen CheckAd projesinde çalışan bir yazılım geliştiricisisin. Repo: /Users/
 
 ## Proje özeti
 - Next.js 16 (App Router) + React 19 + TypeScript strict + Tailwind v4 + shadcn/ui, Vitest. Arayüz Türkçe, kod/değişken adları İngilizce.
-- Kullanıcı bir Instagram story görseli yükler. `/api/analyze` görseli Gemini'ye gönderir (`lib/gemini.ts`, `@google/genai`, `responseSchema` ile JSON). Gemini yalnızca GERÇEKLERİ çıkarır (yazılar, kutular). Karar her zaman tarayıcıda çalışan deterministik kural motorundadır (`lib/rules/*`). Kural metinleri, eşikler, madde numaraları `data/rules.json`'dadır, koda gömülmez.
-- Koordinatlar Gemini standardı: `box_2d = [ymin, xmin, ymax, xmax]`, 0–1000.
-- Demo modu: `/story?demo=1` ya da API hatasında `data/demo-facts.json`'daki kayıtlı Gemini çıktısı kullanılır.
+- Kullanıcı bir Instagram story görseli yükler. `/api/analyze` görseli AI Agent'a gönderir (`lib/ai-agent.ts`, `@google/genai`, `responseSchema` ile JSON). AI Agent yalnızca GERÇEKLERİ çıkarır (yazılar, kutular). Karar her zaman tarayıcıda çalışan deterministik kural motorundadır (`lib/rules/*`). Kural metinleri, eşikler, madde numaraları `data/rules.json`'dadır, koda gömülmez.
+- Koordinatlar AI Agent standardı: `box_2d = [ymin, xmin, ymax, xmax]`, 0–1000.
+- Demo modu: `/story?demo=1` ya da API hatasında `data/demo-facts.json`'daki kayıtlı AI Agent çıktısı kullanılır.
 
 ## Görev: hibrit "riskli ifade" kontrolü (story görseli)
 docs/HIBRIT-IDDIA-KONTROLU.md'deki karar tablosunu uygula.
@@ -78,7 +78,7 @@ docs/HIBRIT-IDDIA-KONTROLU.md'deki karar tablosunu uygula.
    - `visual_flags: VisualFlag[]` (şimdilik yalnızca `"gambling_ui"`)
    - `CLAIM_CATEGORIES` sabit dizisi (as const): illegal_gambling, health_treatment, guaranteed_earnings, false_urgency, absolute_result, professional_endorsement, absolute_natural, unverified_test, other_risk.
 
-2. **lib/gemini.ts**:
+2. **lib/ai-agent.ts**:
    - `STORY_PROMPT`'a aşağıdaki bölümü ekle. Mevcut OCR kurallarını değiştirme.
    - `storySchema`'ya `claims` (category için enum) ve `visual_flags` (enum) ekle.
    - `parseStoryFacts`: alanlar yoksa ya da hatalıysa boş dizi döndür (eski demo kayıtları bozulmasın). Bilinmeyen kategoriyi at. `normalizeBox` kullan. Boş quote'u at.
@@ -127,10 +127,10 @@ docs/HIBRIT-IDDIA-KONTROLU.md'deki karar tablosunu uygula.
 6. **Demo verisi**:
    - `scripts/make-test-story.mjs`'e kurgusal bir örnek ekle: `public/demo/story-test-iddia.png`, Lumi Cosmetics serumu. Görseldeki yazılar: "İki haftada kırışıklıklarım tamamen yok oldu!", "Dermatoloğum önerdi", "%100 doğal". Üstte doğru bir "Reklam · Lumi Cosmetics" ibaresi olsun ki yalnızca iddialar görünsün.
    - Gerçek kişi ya da gerçek paylaşım görseli kullanma.
-   - `data/demo-facts.json`'a bu örnek için kayıt ekle. Gemini kotası varsa `node scripts/record-demo-facts.mjs http://localhost:3000 story-test-iddia.png` çalıştır. Kota yoksa (429) kutuları üretim scriptindeki koordinatlardan elle türet ve `_derived` altına not düş (mevcut story-test-reklam.png örneği gibi).
+   - `data/demo-facts.json`'a bu örnek için kayıt ekle. AI Agent kotası varsa `node scripts/record-demo-facts.mjs http://localhost:3000 story-test-iddia.png` çalıştır. Kota yoksa (429) kutuları üretim scriptindeki koordinatlardan elle türet ve `_derived` altına not düş (mevcut story-test-reklam.png örneği gibi).
    - Mevcut kayıtlara `claims: []`, `visual_flags: []` ekle ya da parser'ın eksik alanı tolere ettiğinden emin ol.
 
-7. **Testler** (Vitest, tests/claims.test.ts + gemini parser testi):
+7. **Testler** (Vitest, tests/claims.test.ts + AI Agent parser testi):
    - Her kategori doğru kurala ve duruma gider.
    - Aynı kategorideki alıntılar birleşir, 3'ten fazlası "ve N ifade daha" olur.
    - gambling_ui tek başına CLM_GAMBLING üretir.
@@ -145,10 +145,10 @@ docs/HIBRIT-IDDIA-KONTROLU.md'deki karar tablosunu uygula.
 - Uyum raporu (`/report`) yeni satırları göstermeli ve PDF'te taşma olmamalı.
 
 ## Kurallar
-- Gemini'ye karar verdirme. Madde numarası, ceza ya da emsal yalnızca data/*.json'dan gelir.
+- AI Agent'a karar verdirme. Madde numarası, ceza ya da emsal yalnızca data/*.json'dan gelir.
 - API anahtarı yalnızca sunucuda (.env.local). Anahtarı asla sohbete yazma, asla commit etme.
 - Commit ve push yalnızca kullanıcı isterse.
 - Kapsam dışı özellik ekleme (caption taraması, Reels, otomatik ifade düzeltme bu işin parçası değil).
 - Kod stilini koru: saf fonksiyonlar lib/rules/'da, metinler data/rules.json'da, yorumlar İngilizce ve kısa.
-- Bitince ne değiştiğini, neyin doğrulandığını ve neyin doğrulanamadığını (ör. kota yüzünden canlı Gemini testi) kısaca raporla.
+- Bitince ne değiştiğini, neyin doğrulandığını ve neyin doğrulanamadığını (ör. kota yüzünden canlı AI Agent testi) kısaca raporla.
 ````

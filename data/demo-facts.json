@@ -1,5 +1,5 @@
 {
-  "_note": "Örnek story'ler için Gemini'nin gerçek çıktısı (node scripts/record-demo-facts.mjs ile kaydedildi). Yalnızca demo modunda kullanılır.",
+  "_note": "Örnek story'ler için AI Agent'ın gerçek çıktısı (node scripts/record-demo-facts.mjs ile kaydedildi). Yalnızca demo modunda kullanılır.",
   "story-test.png": {
     "texts": [
       {
@@ -229,42 +229,32 @@
   "campaign/kampanya-01.png": {
     "texts": [
       {
-        "content": "Reklam · Lumi Cosmetics",
+        "content": "Reklam • Lumi Cosmetics",
         "box_2d": [
-          133,
-          75,
-          154,
-          613
+          105,
+          256,
+          144,
+          747
         ],
         "kind": "disclosure"
       },
       {
-        "content": "Sabah rutinim",
+        "content": "Sabah rutinim Lumi C serumu ile başlıyor",
         "box_2d": [
-          221,
-          316,
-          246,
-          683
+          164,
+          99,
+          202,
+          902
         ],
         "kind": "other"
       },
       {
-        "content": "Lumi C serumu ile başlıyor",
+        "content": "Dokusu hafif, kokusunu çok sevdim ☕",
         "box_2d": [
-          266,
-          248,
-          289,
-          753
-        ],
-        "kind": "other"
-      },
-      {
-        "content": "LUMI",
-        "box_2d": [
-          527,
-          458,
-          542,
-          542
+          222,
+          119,
+          260,
+          882
         ],
         "kind": "other"
       }
@@ -279,10 +269,19 @@
       {
         "kind": "product",
         "box_2d": [
-          349,
-          194,
-          694,
-          806
+          458,
+          387,
+          573,
+          463
+        ]
+      },
+      {
+        "kind": "face",
+        "box_2d": [
+          307,
+          420,
+          600,
+          790
         ]
       }
     ]
@@ -292,40 +291,30 @@
       {
         "content": "Yeni favori kremim",
         "box_2d": [
-          193,
-          255,
-          220,
-          747
+          138,
+          187,
+          167,
+          729
         ],
         "kind": "other"
       },
       {
         "content": "Dokusu çok hafif, bayıldım",
         "box_2d": [
-          238,
-          252,
-          264,
-          748
-        ],
-        "kind": "other"
-      },
-      {
-        "content": "LUMI",
-        "box_2d": [
-          539,
-          452,
-          558,
-          547
+          205,
+          117,
+          233,
+          865
         ],
         "kind": "other"
       },
       {
         "content": "#işbirliği",
         "box_2d": [
-          891,
-          863,
-          908,
-          962
+          939,
+          841,
+          955,
+          937
         ],
         "kind": "hashtag"
       }
@@ -337,12 +326,21 @@
     "visual_flags": [],
     "subjects": [
       {
+        "kind": "face",
+        "box_2d": [
+          299,
+          143,
+          867,
+          863
+        ]
+      },
+      {
         "kind": "product",
         "box_2d": [
-          443,
-          314,
-          615,
-          686
+          632,
+          493,
+          710,
+          629
         ]
       }
     ]
@@ -350,42 +348,42 @@
   "campaign/kampanya-03.png": {
     "texts": [
       {
-        "content": "Akşam bakımım",
+        "content": "Akşam bakımım 🌙",
         "box_2d": [
-          191,
-          289,
-          222,
-          710
+          119,
+          174,
+          185,
+          832
         ],
         "kind": "other"
       },
       {
-        "content": "Bu jel kremi her gece sürüyorum",
+        "content": "Bu jel kremi her gece",
         "box_2d": [
-          238,
-          191,
-          262,
-          808
+          210,
+          163,
+          251,
+          836
         ],
         "kind": "other"
       },
       {
-        "content": "LUMI",
+        "content": "sürüyorum",
         "box_2d": [
-          503,
-          455,
-          526,
-          544
+          261,
+          322,
+          304,
+          677
         ],
         "kind": "other"
       },
       {
         "content": "#reklam",
         "box_2d": [
-          893,
-          863,
-          907,
-          960
+          986,
+          871,
+          999,
+          967
         ],
         "kind": "hashtag"
       }
@@ -397,12 +395,21 @@
     "visual_flags": [],
     "subjects": [
       {
+        "kind": "face",
+        "box_2d": [
+          358,
+          403,
+          551,
+          683
+        ]
+      },
+      {
         "kind": "product",
         "box_2d": [
-          383,
-          388,
-          656,
-          611
+          493,
+          336,
+          609,
+          441
         ]
       }
     ]
@@ -410,47 +417,118 @@
   "campaign/kampanya-04.png": {
     "texts": [
       {
-        "content": "Reklam · Lumi Cosmetics",
+        "content": "Reklam",
         "box_2d": [
-          122,
-          38,
-          169,
-          643
+          123,
+          116,
+          144,
+          240
         ],
         "kind": "disclosure"
       },
       {
-        "content": "2 haftada lekelerim tamamen yok oldu!",
+        "content": "· Lumi Cosmetics",
         "box_2d": [
-          235,
-          245,
-          307,
-          753
+          123,
+          255,
+          144,
+          561
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Akne ve sivilcelerimi 3",
+        "box_2d": [
+          179,
+          144,
+          219,
+          836
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "günde iyileştirdi!",
+        "box_2d": [
+          232,
+          241,
+          267,
+          758
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Cilt tedavisinde bundan",
+        "box_2d": [
+          280,
+          131,
+          309,
+          864
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "iyisi yok",
+        "box_2d": [
+          330,
+          375,
+          365,
+          624
         ],
         "kind": "other"
       },
       {
         "content": "LUMI",
         "box_2d": [
-          526,
-          457,
-          547,
-          542
+          699,
+          338,
+          707,
+          389
         ],
         "kind": "other"
       }
     ],
     "brands_visible": [
+      "LUMI",
       "Lumi Cosmetics"
     ],
     "claims": [
       {
-        "quote": "2 haftada lekelerim tamamen yok oldu!",
+        "quote": "Akne ve sivilcelerimi 3 günde iyileştirdi!",
         "box_2d": [
-          235,
-          245,
-          307,
-          753
+          169,
+          125,
+          276,
+          856
+        ],
+        "category": "health_treatment"
+      },
+      {
+        "quote": "Akne ve sivilcelerimi 3 günde iyileştirdi!",
+        "box_2d": [
+          169,
+          125,
+          276,
+          856
+        ],
+        "category": "absolute_result"
+      },
+      {
+        "quote": "Cilt tedavisinde bundan iyisi yok",
+        "box_2d": [
+          267,
+          107,
+          374,
+          891
+        ],
+        "category": "health_treatment"
+      },
+      {
+        "quote": "Cilt tedavisinde bundan iyisi yok",
+        "box_2d": [
+          267,
+          107,
+          374,
+          891
         ],
         "category": "absolute_result"
       }
@@ -458,12 +536,30 @@
     "visual_flags": [],
     "subjects": [
       {
+        "kind": "face",
+        "box_2d": [
+          351,
+          532,
+          666,
+          919
+        ]
+      },
+      {
+        "kind": "face",
+        "box_2d": [
+          419,
+          0,
+          626,
+          75
+        ]
+      },
+      {
         "kind": "product",
         "box_2d": [
-          371,
-          406,
-          654,
-          593
+          607,
+          321,
+          753,
+          403
         ]
       }
     ]
@@ -542,42 +638,42 @@
   "campaign/kampanya-06.png": {
     "texts": [
       {
-        "content": "Reklam · Lumi Cosmetics",
+        "content": "Reklam • Lumi Cosmetics",
         "box_2d": [
-          121,
-          38,
-          168,
-          642
+          147,
+          205,
+          192,
+          794
         ],
         "kind": "disclosure"
       },
       {
         "content": "Hassas ciltler için",
         "box_2d": [
-          235,
-          266,
-          263,
-          734
+          217,
+          136,
+          286,
+          864
         ],
         "kind": "other"
       },
       {
         "content": "LUMI",
         "box_2d": [
-          504,
-          456,
-          526,
-          544
+          547,
+          628,
+          585,
+          700
         ],
         "kind": "other"
       },
       {
         "content": "Dermatolojik olarak test edildi",
         "box_2d": [
-          771,
-          197,
-          797,
-          801
+          789,
+          89,
+          848,
+          912
         ],
         "kind": "other"
       }
@@ -589,10 +685,10 @@
       {
         "quote": "Dermatolojik olarak test edildi",
         "box_2d": [
-          771,
-          197,
-          797,
-          801
+          789,
+          89,
+          848,
+          912
         ],
         "category": "unverified_test"
       }
@@ -600,12 +696,21 @@
     "visual_flags": [],
     "subjects": [
       {
+        "kind": "face",
+        "box_2d": [
+          310,
+          193,
+          999,
+          999
+        ]
+      },
+      {
         "kind": "product",
         "box_2d": [
-          384,
-          388,
-          695,
-          611
+          489,
+          431,
+          706,
+          808
         ]
       }
     ]
@@ -613,42 +718,62 @@
   "campaign/kampanya-07.png": {
     "texts": [
       {
-        "content": "Reklam değil,",
+        "content": "Kesinlikle reklam değil,",
         "box_2d": [
-          205,
-          322,
-          233,
-          677
+          122,
+          149,
+          161,
+          834
         ],
-        "kind": "disclosure"
+        "kind": "other"
       },
       {
         "content": "kendi paramla aldım!",
         "box_2d": [
-          244,
-          224,
-          276,
-          774
-        ],
-        "kind": "disclosure"
-      },
-      {
-        "content": "LUMI",
-        "box_2d": [
-          523,
-          456,
-          544,
-          541
+          173,
+          181,
+          210,
+          799
         ],
         "kind": "other"
       },
       {
-        "content": "Herkesi tavsiye ederim",
+        "content": "Migrenime bile iyi geldi,",
         "box_2d": [
-          761,
-          278,
+          238,
+          172,
+          275,
+          805
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "ağrı kesiciyi bıraktım",
+        "box_2d": [
+          284,
+          211,
+          320,
+          761
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "LUMI",
+        "box_2d": [
+          607,
+          268,
+          621,
+          322
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Herkese tavsiye ederim",
+        "box_2d": [
           786,
-          721
+          224,
+          810,
+          723
         ],
         "kind": "other"
       }
@@ -658,256 +783,22 @@
     ],
     "claims": [
       {
-        "quote": "Reklam değil, kendi paramla aldım!",
+        "quote": "Kesinlikle reklam değil, kendi paramla aldım!",
         "box_2d": [
-          205,
-          224,
-          276,
-          774
+          122,
+          126,
+          210,
+          861
         ],
         "category": "ad_denial"
-      }
-    ],
-    "visual_flags": [],
-    "subjects": [
-      {
-        "kind": "product",
-        "box_2d": [
-          371,
-          407,
-          651,
-          591
-        ]
-      }
-    ]
-  },
-  "campaign/kampanya-08.png": {
-    "texts": [
-      {
-        "content": "Reklam",
-        "box_2d": [
-          134,
-          74,
-          155,
-          160
-        ],
-        "kind": "disclosure"
       },
       {
-        "content": "Lumi Cosmetics",
+        "quote": "Migrenime bile iyi geldi, ağrı kesiciyi bıraktım",
         "box_2d": [
-          133,
-          174,
-          156,
-          414
-        ],
-        "kind": "other"
-      },
-      {
-        "content": "3 günde kırışıklıklarım",
-        "box_2d": [
-          236,
-          205,
-          268,
-          790
-        ],
-        "kind": "other"
-      },
-      {
-        "content": "tamamen yok oldu!",
-        "box_2d": [
-          275,
-          244,
-          307,
-          751
-        ],
-        "kind": "other"
-      },
-      {
-        "content": "LUMI",
-        "box_2d": [
-          538,
-          449,
-          560,
-          550
-        ],
-        "kind": "other"
-      },
-      {
-        "content": "%100 doğal",
-        "box_2d": [
-          778,
-          356,
-          805,
-          584
-        ],
-        "kind": "other"
-      }
-    ],
-    "brands_visible": [
-      "Lumi Cosmetics",
-      "LUMI"
-    ],
-    "claims": [
-      {
-        "quote": "3 günde kırışıklıklarım tamamen yok oldu!",
-        "box_2d": [
-          236,
-          205,
-          307,
-          790
-        ],
-        "category": "absolute_result"
-      },
-      {
-        "quote": "%100 doğal",
-        "box_2d": [
-          778,
-          356,
-          805,
-          584
-        ],
-        "category": "absolute_natural"
-      }
-    ],
-    "visual_flags": [],
-    "subjects": [
-      {
-        "kind": "product",
-        "box_2d": [
-          441,
-          313,
-          615,
-          685
-        ]
-      }
-    ]
-  },
-  "campaign/damla-a.png": {
-    "texts": [
-      {
-        "content": "Reklam • Lumi Cosmetics",
-        "box_2d": [
-          121,
-          38,
-          169,
-          642
-        ],
-        "kind": "disclosure"
-      },
-      {
-        "content": "Yaz rutinim",
-        "box_2d": [
-          222,
-          353,
-          248,
-          646
-        ],
-        "kind": "other"
-      },
-      {
-        "content": "Lumi güneş kremi hep çantamda",
-        "box_2d": [
-          266,
-          191,
-          289,
-          808
-        ],
-        "kind": "other"
-      },
-      {
-        "content": "LUMI",
-        "box_2d": [
-          504,
-          455,
-          522,
-          544
-        ],
-        "kind": "other"
-      }
-    ],
-    "brands_visible": [
-      "Lumi Cosmetics",
-      "LUMI"
-    ],
-    "claims": [],
-    "visual_flags": [],
-    "subjects": [
-      {
-        "kind": "product",
-        "box_2d": [
-          383,
-          388,
-          658,
-          606
-        ]
-      }
-    ]
-  },
-  "campaign/damla-b.png": {
-    "texts": [
-      {
-        "content": "Egzamam bu kremle\niyileşti!",
-        "box_2d": [
-          197,
-          232,
-          278,
-          767
-        ],
-        "kind": "other"
-      },
-      {
-        "content": "LUMI",
-        "box_2d": [
-          539,
-          452,
-          559,
-          548
-        ],
-        "kind": "other"
-      },
-      {
-        "content": "Her akşam sürüyorum",
-        "box_2d": [
-          762,
-          292,
-          786,
-          708
-        ],
-        "kind": "other"
-      },
-      {
-        "content": "#",
-        "box_2d": [
-          891,
-          861,
-          907,
-          872
-        ],
-        "kind": "hashtag"
-      },
-      {
-        "content": "isbirliği",
-        "box_2d": [
-          891,
-          873,
-          907,
-          963
-        ],
-        "kind": "other"
-      }
-    ],
-    "brands_visible": [
-      "LUMI"
-    ],
-    "claims": [
-      {
-        "quote": "Egzamam bu kremle iyileşti!",
-        "box_2d": [
-          197,
-          232,
-          278,
-          767
+          238,
+          172,
+          320,
+          805
         ],
         "category": "health_treatment"
       }
@@ -917,10 +808,358 @@
       {
         "kind": "product",
         "box_2d": [
+          499,
+          238,
+          684,
+          363
+        ]
+      },
+      {
+        "kind": "face",
+        "box_2d": [
+          333,
+          353,
+          645,
+          765
+        ]
+      }
+    ]
+  },
+  "campaign/kampanya-08.png": {
+    "texts": [
+      {
+        "content": "Reklam",
+        "box_2d": [
+          105,
+          113,
+          122,
+          203
+        ],
+        "kind": "disclosure"
+      },
+      {
+        "content": "Lumi Cosmetics",
+        "box_2d": [
+          105,
+          224,
+          122,
+          493
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Rozasea kızarıklığımı",
+        "box_2d": [
+          161,
+          192,
+          203,
+          805
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "tamamen tedavi etti!",
+        "box_2d": [
+          210,
+          196,
+          234,
+          778
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "%100 doğal, hiçbir yan etkisi yok",
+        "box_2d": [
+          268,
+          111,
+          297,
+          889
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "LUMI",
+        "box_2d": [
+          691,
+          462,
+          700,
+          500
+        ],
+        "kind": "other"
+      }
+    ],
+    "brands_visible": [
+      "Lumi Cosmetics",
+      "Lumi"
+    ],
+    "claims": [
+      {
+        "quote": "Rozasea kızarıklığımı tamamen tedavi etti!",
+        "box_2d": [
+          149,
+          169,
+          239,
+          832
+        ],
+        "category": "health_treatment"
+      },
+      {
+        "quote": "Rozasea kızarıklığımı tamamen tedavi etti!",
+        "box_2d": [
+          149,
+          169,
+          239,
+          832
+        ],
+        "category": "absolute_result"
+      },
+      {
+        "quote": "%100 doğal, hiçbir yan etkisi yok",
+        "box_2d": [
+          256,
+          91,
+          304,
+          907
+        ],
+        "category": "absolute_natural"
+      }
+    ],
+    "visual_flags": [],
+    "subjects": [
+      {
+        "kind": "face",
+        "box_2d": [
+          323,
+          364,
+          815,
+          987
+        ]
+      },
+      {
+        "kind": "product",
+        "box_2d": [
+          651,
           438,
-          310,
-          617,
-          689
+          715,
+          539
+        ]
+      }
+    ]
+  },
+  "campaign/damla-a.png": {
+    "texts": [
+      {
+        "content": "Reklam",
+        "box_2d": [
+          116,
+          293,
+          137,
+          417
+        ],
+        "kind": "disclosure"
+      },
+      {
+        "content": "· Lumi Cosmetics",
+        "box_2d": [
+          116,
+          429,
+          136,
+          706
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Yaz rutinim",
+        "box_2d": [
+          174,
+          313,
+          200,
+          614
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "☀️",
+        "box_2d": [
+          171,
+          626,
+          203,
+          684
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Lumi güneş kremi artık",
+        "box_2d": [
+          226,
+          198,
+          258,
+          804
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "hep çantamda",
+        "box_2d": [
+          267,
+          309,
+          298,
+          692
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "LUMI",
+        "box_2d": [
+          521,
+          312,
+          532,
+          372
+        ],
+        "kind": "other"
+      }
+    ],
+    "brands_visible": [
+      "Lumi Cosmetics",
+      "LUMI"
+    ],
+    "claims": [],
+    "visual_flags": [],
+    "subjects": [
+      {
+        "kind": "face",
+        "box_2d": [
+          334,
+          345,
+          831,
+          792
+        ]
+      },
+      {
+        "kind": "product",
+        "box_2d": [
+          483,
+          281,
+          638,
+          403
+        ]
+      }
+    ]
+  },
+  "campaign/damla-b.png": {
+    "texts": [
+      {
+        "content": "Bu kremi çok sevdim! 😍",
+        "box_2d": [
+          106,
+          187,
+          140,
+          811
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Egzamam ve sedef lekelerim bu",
+        "box_2d": [
+          175,
+          113,
+          202,
+          888
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "kremle 1 haftada tamamen geçti!",
+        "box_2d": [
+          210,
+          96,
+          235,
+          905
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Dermatoloğum önerdi, ilaç",
+        "box_2d": [
+          697,
+          180,
+          723,
+          817
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "bile kullanmadım 🩺",
+        "box_2d": [
+          731,
+          261,
+          756,
+          735
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "#işbirliği",
+        "box_2d": [
+          934,
+          826,
+          952,
+          909
+        ],
+        "kind": "hashtag"
+      }
+    ],
+    "brands_visible": [],
+    "claims": [
+      {
+        "quote": "Egzamam ve sedef lekelerim bu kremle 1 haftada tamamen geçti!",
+        "box_2d": [
+          175,
+          96,
+          235,
+          905
+        ],
+        "category": "health_treatment"
+      },
+      {
+        "quote": "Egzamam ve sedef lekelerim bu kremle 1 haftada tamamen geçti!",
+        "box_2d": [
+          175,
+          96,
+          235,
+          905
+        ],
+        "category": "absolute_result"
+      },
+      {
+        "quote": "Dermatoloğum önerdi, ilaç bile kullanmadım 🩺",
+        "box_2d": [
+          697,
+          180,
+          756,
+          735
+        ],
+        "category": "professional_endorsement"
+      }
+    ],
+    "visual_flags": [],
+    "subjects": [
+      {
+        "kind": "face",
+        "box_2d": [
+          308,
+          342,
+          521,
+          606
+        ]
+      },
+      {
+        "kind": "product",
+        "box_2d": [
+          434,
+          322,
+          499,
+          439
         ]
       }
     ]
@@ -930,56 +1169,67 @@
       {
         "content": "Reklam",
         "box_2d": [
+          119,
+          92,
           134,
-          74,
-          156,
-          233
+          169
         ],
         "kind": "disclosure"
       },
       {
         "content": "Lumi Cosmetics",
         "box_2d": [
+          118,
+          244,
           134,
-          271,
-          155,
-          611
+          514
         ],
         "kind": "other"
       },
       {
-        "content": "LUMI",
+        "content": "Bu kremi çok sevdim!",
         "box_2d": [
-          541,
-          452,
-          559,
-          550
+          155,
+          173,
+          205,
+          771
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Akşam rutininimin yeni parçası",
+        "box_2d": [
+          256,
+          106,
+          286,
+          878
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "oldu, cildim yumuşacık",
+        "box_2d": [
+          297,
+          189,
+          328,
+          795
         ],
         "kind": "other"
       },
       {
         "content": "Her akşam sürüyorum",
         "box_2d": [
-          763,
-          292,
-          786,
-          708
+          700,
+          181,
+          723,
+          756
         ],
         "kind": "other"
-      },
-      {
-        "content": "#işbirliği",
-        "box_2d": [
-          891,
-          861,
-          907,
-          963
-        ],
-        "kind": "hashtag"
       }
     ],
     "brands_visible": [
-      "Lumi Cosmetics"
+      "Lumi Cosmetics",
+      "LUMI"
     ],
     "claims": [],
     "visual_flags": [],
@@ -987,10 +1237,257 @@
       {
         "kind": "product",
         "box_2d": [
-          441,
-          315,
-          616,
-          685
+          530,
+          253,
+          593,
+          380
+        ]
+      },
+      {
+        "kind": "face",
+        "box_2d": [
+          367,
+          20,
+          999,
+          925
+        ]
+      }
+    ]
+  },
+  "yeniyest.jpeg": {
+    "texts": [
+      {
+        "content": "Aşırı heyecanlıyım!! 😍💖",
+        "box_2d": [
+          78,
+          115,
+          134,
+          886
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Yalnızca 3 gündür kullanıyorum,",
+        "box_2d": [
+          149,
+          87,
+          203,
+          911
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "bendeki tüm sarkmaları ve leke",
+        "box_2d": [
+          187,
+          126,
+          226,
+          876
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "kalıntılarını gözle görülür şekilde",
+        "box_2d": [
+          224,
+          107,
+          263,
+          893
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "MUCİZE gibi yok etti! 😱✨",
+        "box_2d": [
+          261,
+          166,
+          303,
+          833
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Hücreleri saniyeler içinde yeniliyor, cildi 15",
+        "box_2d": [
+          712,
+          69,
+          747,
+          930
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "yaş birden gençleştiriyor! Resmen evde",
+        "box_2d": [
+          743,
+          107,
+          775,
+          892
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "ameliyatsız gençlik aşısı! 🧪",
+        "box_2d": [
+          770,
+          222,
+          804,
+          794
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "Dermatoloğumun özel önerisi, sedef ve",
+        "box_2d": [
+          810,
+          69,
+          848,
+          930
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "egzamaya kadar tüm cilt sorunlarını %100",
+        "box_2d": [
+          841,
+          87,
+          876,
+          929
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "iyileştiriyor! 🩺🌿",
+        "box_2d": [
+          874,
+          318,
+          911,
+          699
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "#öneri",
+        "box_2d": [
+          891,
+          879,
+          907,
+          964
+        ],
+        "kind": "hashtag"
+      },
+      {
+        "content": "Kızlar kesinlikle reklam falan değil, çok sorduğunuz için",
+        "box_2d": [
+          914,
+          46,
+          949,
+          953
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "bizzat kendim eczaneden alıp denediğim ve aşırı",
+        "box_2d": [
+          941,
+          116,
+          969,
+          883
+        ],
+        "kind": "other"
+      },
+      {
+        "content": "memnun kaldığım için paylaşıyorum!! 🙏💖",
+        "box_2d": [
+          964,
+          157,
+          995,
+          842
+        ],
+        "kind": "other"
+      }
+    ],
+    "brands_visible": [],
+    "claims": [
+      {
+        "quote": "Yalnızca 3 gündür kullanıyorum, bendeki tüm sarkmaları ve leke kalıntılarını gözle görülür şekilde MUCİZE gibi yok etti!",
+        "box_2d": [
+          149,
+          87,
+          303,
+          911
+        ],
+        "category": "absolute_result"
+      },
+      {
+        "quote": "Hücreleri saniyeler içinde yeniliyor, cildi 15 yaş birden gençleştiriyor!",
+        "box_2d": [
+          712,
+          69,
+          775,
+          930
+        ],
+        "category": "absolute_result"
+      },
+      {
+        "quote": "Dermatoloğumun özel önerisi, sedef ve egzamaya kadar tüm cilt sorunlarını %100 iyileştiriyor!",
+        "box_2d": [
+          810,
+          69,
+          911,
+          946
+        ],
+        "category": "professional_endorsement"
+      },
+      {
+        "quote": "Dermatoloğumun özel önerisi, sedef ve egzamaya kadar tüm cilt sorunlarını %100 iyileştiriyor!",
+        "box_2d": [
+          810,
+          69,
+          911,
+          946
+        ],
+        "category": "health_treatment"
+      },
+      {
+        "quote": "Dermatoloğumun özel önerisi, sedef ve egzamaya kadar tüm cilt sorunlarını %100 iyileştiriyor!",
+        "box_2d": [
+          810,
+          69,
+          911,
+          946
+        ],
+        "category": "absolute_result"
+      },
+      {
+        "quote": "Kızlar kesinlikle reklam falan değil, çok sorduğunuz için bizzat kendim eczaneden alıp denediğim ve aşırı memnun kaldığım için paylaşıyorum!!",
+        "box_2d": [
+          914,
+          46,
+          995,
+          953
+        ],
+        "category": "ad_denial"
+      }
+    ],
+    "visual_flags": [],
+    "subjects": [
+      {
+        "kind": "face",
+        "box_2d": [
+          303,
+          444,
+          574,
+          834
+        ]
+      },
+      {
+        "kind": "product",
+        "box_2d": [
+          421,
+          351,
+          569,
+          460
         ]
       }
     ]

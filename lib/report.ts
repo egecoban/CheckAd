@@ -11,7 +11,7 @@ export type ReportCheck = {
   /** The checked image as a JPEG data URL (stored, so the report survives leaving the page). */
   image: string;
   violations: Violation[];
-  /** Every text box Gemini read (label chips avoid covering them). Missing in older reports. */
+  /** Every text box AI Agent read (label chips avoid covering them). Missing in older reports. */
   texts?: Box2D[];
   caption: string;
   reading: { kind: "live"; model: string; ms: number } | { kind: "demo" };

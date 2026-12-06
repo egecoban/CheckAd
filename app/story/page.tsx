@@ -47,7 +47,7 @@ import { cn } from "@/lib/utils";
 
 type Prepared = Awaited<ReturnType<typeof resizeImage>>;
 
-/** A stalled Gemini call must not leave the spinner running; past this the recorded sample facts are used. */
+/** A stalled AI Agent call must not leave the spinner running; past this the recorded sample facts are used. */
 const ANALYZE_TIMEOUT_MS = 30_000;
 const DEMO_SAMPLE = "story-test.png";
 /** Recordings made before risky claims existed have no claims/visual_flags. */
@@ -80,7 +80,7 @@ function recordedSample(name: string): StoryFacts | null {
 }
 
 /**
- * Demo mode (spec §0): facts recorded from Gemini for the sample stories (data/demo-facts.json).
+ * Demo mode (spec §0): facts recorded from AI Agent for the sample stories (data/demo-facts.json).
  * A fixed sample reuses its parent's facts plus the label CheckAd drew.
  */
 function recordedFacts(
@@ -214,7 +214,7 @@ export default function StoryPage() {
   }
 
   /**
-   * Reads the image with Gemini. If that fails (network, quota) or /story?demo=1 is open, falls back
+   * Reads the image with AI Agent. If that fails (network, quota) or /story?demo=1 is open, falls back
    * to the facts recorded for the sample stories, and says so on screen.
    */
   async function analyzeImage(
@@ -405,7 +405,7 @@ export default function StoryPage() {
     }
   }
 
-  // Rules run in the browser: editing brand, handle or caption re-evaluates instantly, no new Gemini call.
+  // Rules run in the browser: editing brand, handle or caption re-evaluates instantly, no new AI Agent call.
   const viewing = showBefore && before ? before : null;
   const shown = viewing ?? { image, facts, contrastByBox, meta, demo, caption };
   const violations = useMemo(

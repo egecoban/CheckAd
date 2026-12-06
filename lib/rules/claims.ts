@@ -3,8 +3,8 @@ import { fillTemplate } from "./config";
 import type { RuleOutcome } from "./influencer";
 
 /**
- * Risky-claim rules (CLM_*), shared by story and Reels. Pure functions: claims tagged by Gemini in,
- * outcomes out. Gemini only says which category a sentence belongs to; the CLM rule for that category
+ * Risky-claim rules (CLM_*), shared by story and Reels. Pure functions: claims tagged by AI Agent in,
+ * outcomes out. AI Agent only says which category a sentence belongs to; the CLM rule for that category
  * (data/rules.json) sets the status. Messages never say a claim is unlawful: they recommend legal review.
  */
 

@@ -1,0 +1,46 @@
+{
+  "_note": "Demo videosunun seslendirmesi (ElevenLabs, eleven_v4, Türkçe). Her parça bir sahneye denk gelir; video parçaları seslendirme süresine göre hızlandırılır. Model adı geçmez, yalnızca 'AI Agent' denir.",
+  "voice": "EXAVITQu4vr4xnSDxMaL",
+  "segments": [
+    {
+      "id": "intro",
+      "text": "CheckAd, influencer reklamlarını yayına girmeden önce yönetmeliğe göre kontrol ediyor."
+    },
+    {
+      "id": "send",
+      "text": "Ekranın bir yanında ajansın kampanya panosu, diğer yanında influencer'ın telefonu. Damla story'lerini gönderiyor."
+    },
+    {
+      "id": "checks",
+      "text": "AI Agent her görseli okuyor; kararı ise yönetmeliğe dayanan kural motorumuz veriyor."
+    },
+    {
+      "id": "damla",
+      "text": "Damla'nın story'sinde reklam ibaresi yok, üstelik bir tedavi iddiası var. CheckAd ihlali işaretliyor, maddesini gösteriyor ve revize mesajını hazır yazıyor."
+    },
+    {
+      "id": "agent",
+      "text": "Etiketi eksik olanları AI Agent kendisi düzeltiyor; ajans sadece onaylıyor."
+    },
+    {
+      "id": "phone",
+      "text": "Damla mesajı telefonunda görüyor ve düzeltilmiş halini yüklüyor."
+    },
+    {
+      "id": "v2",
+      "text": "Yeni versiyon tekrar kontrol ediliyor ve otomatik olarak onaylanıyor."
+    },
+    {
+      "id": "bridge",
+      "text": "Peki, arka planda ne oluyor?"
+    },
+    {
+      "id": "story",
+      "text": "Bir story yüklüyoruz. AI Agent her yazıyı ve konumunu çıkarıyor, kural motoru maddeleri tek tek uyguluyor. Her bulgunun yanında gerçek bir Reklam Kurulu kararı var. Böyle düzeltilirse, story yayına hazır."
+    },
+    {
+      "id": "outro",
+      "text": "CheckAd ile her reklam yayına girmeden önce kontrol edilir."
+    }
+  ]
+}

@@ -211,7 +211,7 @@ describe("demo seed (data/demo-campaign.json)", () => {
     expect(seedItems().every((s) => s.campaignId === "lumi-kis")).toBe(true);
   });
 
-  it("starter, pool and seed use demo files with recorded Gemini output; the pool drops in 300–600 ms apart", () => {
+  it("starter, pool and seed use demo files with recorded AI Agent output; the pool drops in 300–600 ms apart", () => {
     const items = [...starterItems(), ...seedItems(), ...demoConfig.pool.items.map((p) => ({ ...p, campaignId: "lumi-yaz" }))];
     for (const it of items) {
       const asset = demoAsset(it.asset);

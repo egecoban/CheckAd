@@ -15,7 +15,7 @@ import { getBlob, getSnapshot, onReset, putBlob, subscribe, updateSubmission } f
 
 /**
  * The campaign agent (browser only, runs on the board page): takes queued submissions, at most `concurrency`
- * at a time, and runs the same pipeline as /story and /reels — Gemini reads (or the recorded reading of a demo
+ * at a time, and runs the same pipeline as /story and /reels — AI Agent reads (or the recorded reading of a demo
  * file), the browser measures pixels, the rule engine decides, the agent draws the disclosure label and checks
  * its own work with a fresh reading. Only one processor runs per browser (navigator.locks), so a board open in
  * two windows never processes an item twice.
@@ -28,7 +28,7 @@ const CONCURRENCY = settings.concurrency;
 type RecordedStory = Omit<StoryFacts, "claims" | "visual_flags"> & Partial<Pick<StoryFacts, "claims" | "visual_flags">>;
 const STORY_RECORDINGS = demoFacts as unknown as Record<string, RecordedStory | undefined>;
 const REELS_RECORDINGS = demoReelsFacts as unknown as Record<string, ReelsFacts | undefined>;
-/** The real Gemini call each recorded Reels came from (data/demo-reels-facts.json _readings). */
+/** The real AI Agent call each recorded Reels came from (data/demo-reels-facts.json _readings). */
 const REELS_READINGS = (demoReelsFacts as unknown as { _readings?: Record<string, AnalyzeMeta | undefined> })._readings ?? {};
 
 function recordedStory(key: string | undefined): StoryFacts | null {

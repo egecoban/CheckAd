@@ -12,7 +12,7 @@ Bu bir üretim (production) projesi değil, **48 saatlik bir hackathon prototipi
 - **Öncelik sırası:** önce uçtan uca çalışan akış, sonra görsel cila, en son kod güzelliği.
 - **Basit tut:** Veritabanı, kimlik doğrulama, mikroservis, karmaşık state yönetimi, CI/CD, Docker gibi şeyler **kurulmaz**. Tek bir Next.js uygulaması yeterli.
 - **Demo verisi kontrollüdür:** Demo dosyalarını ekip hazırlar; sistemin bu dosyalarda kusursuz çalışması, rastgele girdilerde mükemmel çalışmasından daha önemlidir.
-- **Yedek plan:** Her sahne için Gemini çağrısı başarısız olursa önceden kaydedilmiş Facts JSON'u ile çalışabilen bir "demo modu" (`?demo=1`) olsun. Sahnede internet/API sorunu demoyu öldürmemeli.
+- **Yedek plan:** Her sahne için AI Agent çağrısı başarısız olursa önceden kaydedilmiş Facts JSON'u ile çalışabilen bir "demo modu" (`?demo=1`) olsun. Sahnede internet/API sorunu demoyu öldürmemeli.
 - **Yeni fikir eklemeden önce** kilometre taşlarının (§13) bitmiş olması gerekir. Sabit bir "özellik dondurma" saati yok (5 Aralık 2026 kararı); demo akışını bozmadığı ve testler yeşil kaldığı sürece iyileştirme devam eder.
 
 ## 1. Ürün
@@ -29,9 +29,9 @@ işaretleyen, ilgili maddeyi ve gerçek bir Reklam Kurulu emsalini gösteren ve 
 
 ## 2. Temel prensip (DEĞİŞMEZ)
 
-**Gemini sadece gerçekleri çıkarır, kararı her zaman bizim deterministik kodumuz verir.**
+**AI Agent sadece gerçekleri çıkarır, kararı her zaman bizim deterministik kodumuz verir.**
 
-- Gemini: görseldeki/videodaki yazılar + konumları, söylenen cümleler + zamanları, fiyat/indirim değerleri, ürün görselinde öne çıkan bileşenler + içerik oranları.
+- AI Agent: görseldeki/videodaki yazılar + konumları, söylenen cümleler + zamanları, fiyat/indirim değerleri, ürün görselinde öne çıkan bileşenler + içerik oranları.
   Riskli ifadeleri yalnızca **kapalı bir kategori listesine** (`data/claim-categories.json`) göre etiketler; durumu, maddeyi ve mesajı kod verir (bkz. `docs/HIBRIT-IDDIA-KONTROLU.md`).
 - Kod (`lib/rules/*`): kuralları değerlendirir, ihlal üretir.
 - Piksel ölçümleri (kontrast, boyut, arayüz çakışması) tarayıcıda canvas ile yapılır, AI'a sorulmaz.
@@ -57,13 +57,13 @@ işaretleyen, ilgili maddeyi ve gerçek bir Reklam Kurulu emsalini gösteren ve 
    yeniden okur → `agent_fixed` (Onayla → `approved`), değilse `needs_revision` → mesaj (SEND_REVISION) → influencer revize yollar (v+1, aynı thread).
    İşleme yalnızca panoda (`lib/campaign/processor.ts`, `navigator.locks` ile tek işlemci, 2 paralel). Kanıt dosyası, denetim dosyası kampanya bazlı.
    Demo (`?demo=1`): ayarlar `data/demo-campaign.json` (seed id'leri `lumi-yaz`, `damlademirci`; havuz; süreler), görseller `scripts/make-campaign.mjs`,
-   kayıtlı Gemini çıktısı `demo-facts.json`. Shift+R / “Demo'yu sıfırla”. Gerçek yüklemeler her zaman canlı okunur. Eski `/campaign` → `/campaigns`.
+   kayıtlı AI Agent çıktısı `demo-facts.json`. Shift+R / “Demo'yu sıfırla”. Gerçek yüklemeler her zaman canlı okunur. Eski `/campaign` → `/campaigns`.
 
 ### MVP'de YOK (dokunma; bazıları sadece vizyon slaydında)
 
 Giriş/hesap, veritabanı, Instagram/TikTok/Meta API, otomatik fiyat beslemesi okuma, ödeme ekranı/karanlık tasarım kontrolü,
 "Kurul kararı taslağı" üretimi, şüpheli yorum taraması, influencer uyum sicili, regülasyon radarı, arşiv ekranı,
-caption'da riskli ifade taraması (caption Gemini'ye gitmez), riskli ifadelerin gerçekten düzeltilip yeniden kontrol edilmesi
+caption'da riskli ifade taraması (caption AI Agent'a gitmez), riskli ifadelerin gerçekten düzeltilip yeniden kontrol edilmesi
 (yalnızca "Böyle düzeltilirse" sekmesi var, bkz. §9).
 
 ### Vizyon (kodlanmayacak, sadece deck)
@@ -84,9 +84,9 @@ caption'da riskli ifade taraması (caption Gemini'ye gitmez), riskli ifadelerin 
 |---|---|
 | Framework | Next.js (App Router) + TypeScript (strict) |
 | UI | Tailwind CSS + shadcn/ui; grafik için shadcn chart (Recharts) |
-| AI | Gemini API, `@google/genai` SDK, `responseMimeType: "application/json"` + `responseSchema` |
-| Model | `.env` → `GEMINI_MODEL`. Varsayılan: en güncel **Flash**. Kutu/zaman hassasiyeti yetmezse Pro. Kod model adına bağımlı olmamalı. |
-| Video | Kısa videolar (≤ 30 sn, küçük boyut) inline gönderilir; boyut sınırını aşarsa Gemini Files API kullanılır. |
+| AI | AI Agent (sağlayıcı SDK'sı `@google/genai`), `responseMimeType: "application/json"` + `responseSchema` |
+| Model | Model kimlikleri yalnızca `.env.local`'da (`AI_AGENT_MODEL`, `AI_AGENT_FALLBACK_MODELS`, `AI_AGENT_REELS_FALLBACK_MODELS`); kodda, arayüzde ve repoda sağlayıcı/model adı geçmez, yalnızca "AI Agent" denir (6 Aralık 2026, jüri isteği). |
+| Video | Kısa videolar (≤ 30 sn, küçük boyut) inline gönderilir; boyut sınırını aşarsa AI Agent Files API kullanılır. |
 | Durum | Sadece istemci tarafında (React state). Veritabanı yok. |
 | Görsel işleme | Tarayıcıda `<canvas>` |
 | Test | Vitest. `lib/rules/*`, `lib/pixel.ts`, `lib/csv.ts` için birim testleri. |
@@ -94,8 +94,8 @@ caption'da riskli ifade taraması (caption Gemini'ye gitmez), riskli ifadelerin 
 
 `.env.local` (repoya girmez; `.env.example` girer):
 ```
-GEMINI_API_KEY=
-GEMINI_MODEL=
+AI_AGENT_API_KEY=
+AI_AGENT_MODEL=
 ```
 
 ## 5. Dosya yapısı
@@ -109,7 +109,7 @@ GEMINI_MODEL=
   /discount/page.tsx
   /product/page.tsx
   /report/page.tsx          → Yazdırılabilir uyum raporu
-  /api/analyze/route.ts     → POST: dosya + assetType → Gemini → Facts JSON
+  /api/analyze/route.ts     → POST: dosya + assetType → AI Agent → Facts JSON
 /components
   UploadPanel.tsx
   AnnotatedImage.tsx        → Görsel + SVG overlay (kutular, arayüz bölgeleri)
@@ -119,7 +119,7 @@ GEMINI_MODEL=
   PrecedentCard.tsx
   FixPanel.tsx
 /lib
-  gemini.ts                 → istemci, prompt'lar, responseSchema'lar (assetType başına)
+  ai-agent.ts               → istemci, prompt'lar, responseSchema'lar (assetType başına)
   types.ts
   turkish.ts                → toLocaleLowerCase('tr-TR') normalizasyonu
   claim-categories.ts       → kategori listesi + prompt satırları (data/claim-categories.json'dan)
@@ -136,9 +136,9 @@ GEMINI_MODEL=
   rules.json
   precedents.json
   ui-zones.json
-  claim-categories.json     → riskli ifade kategorileri (id + Gemini'ye gösterilen İngilizce tanım); story ve Reels ortak
-  demo-facts.json           → örnek story'ler için kayıtlı Gemini çıktısı (demo modu)
-  demo-reels-facts.json     → örnek Reels için kayıtlı Gemini çıktısı (demo modu)
+  claim-categories.json     → riskli ifade kategorileri (id + AI Agent'a gösterilen İngilizce tanım); story ve Reels ortak
+  demo-facts.json           → örnek story'ler için kayıtlı AI Agent çıktısı (demo modu)
+  demo-reels-facts.json     → örnek Reels için kayıtlı AI Agent çıktısı (demo modu)
 /public/demo                → demo dosyaları (bkz. §11)
 /tests
 ```
@@ -148,11 +148,11 @@ GEMINI_MODEL=
 ### 6.1 `/api/analyze`
 
 `multipart/form-data`: `assetType` (`"story" | "reels"`; `"banner" | "product"` vizyon) + `file`.
-Görseller istemcide en uzun kenar 1600px'e küçültülür. Caption, marka adı, CSV, tarih **Gemini'ye gitmez**; istemcide kural motoruna verilir.
+Görseller istemcide en uzun kenar 1600px'e küçültülür. Caption, marka adı, CSV, tarih **AI Agent'a gitmez**; istemcide kural motoruna verilir.
 
-Koordinatlar Gemini standardı: `box_2d = [ymin, xmin, ymax, xmax]`, 0–1000 normalize.
+Koordinatlar AI Agent standardı: `box_2d = [ymin, xmin, ymax, xmax]`, 0–1000 normalize.
 
-### 6.2 Facts (Gemini çıktıları)
+### 6.2 Facts (AI Agent çıktıları)
 
 **story**
 ```json
@@ -214,7 +214,7 @@ Parser eksik ya da bozuk `claims`/`visual_flags` için boş dizi döndürür, bi
   "ingredients_source": "image"
 }
 ```
-`visual_share`: öğenin görseldeki görsel ağırlığının 0–1 tahmini (Gemini'nin ölçümü, karar değil). İçerik listesi görselde okunamıyorsa kullanıcı metin olarak girer (`ingredients_source: "user"`).
+`visual_share`: öğenin görseldeki görsel ağırlığının 0–1 tahmini (AI Agent'ın ölçümü, karar değil). İçerik listesi görselde okunamıyorsa kullanıcı metin olarak girer (`ingredients_source: "user"`).
 
 ### 6.3 Violation
 
@@ -241,7 +241,7 @@ type Violation = {
 | INF_001 | influencer | "Reklam" veya "Tanıtım" ibaresi | Yön. m. 23/A-3 | |
 | INF_002 | influencer | Reklam verenin adı veya yönetmelikteki 3 kalıptan biri | Yön. m. 23/A-3 | çıplak `@handle` → `warn` |
 | INF_003 | influencer | İbare diğer etiketlerden önce | Yön. m. 23/A-4(c) | |
-| INF_004 | influencer | Arka fondan ayırt edilebilir, okunabilir büyüklükte | Yön. m. 23/A-4(a) | `minContrast: 4.5`, `minHeightRatio: 0.015` (yazı kutusu yüksekliği; Gemini sıkı kutu döndürür) |
+| INF_004 | influencer | Arka fondan ayırt edilebilir, okunabilir büyüklükte | Yön. m. 23/A-4(a) | `minContrast: 4.5`, `minHeightRatio: 0.015` (yazı kutusu yüksekliği; AI Agent sıkı kutu döndürür) |
 | INF_005 | influencer | Platform arayüzüyle çakışmama | Yön. m. 23/A-4(ç) | `maxOverlapRatio: 0.2` |
 | INF_006 | influencer | Caption'da ibare "...devamı" kesiminden önce | Yön. m. 23/A-4(b) (kaydırmadan görülebilme) | `captionVisibleChars: 125` |
 | VID_001 | video | İbare videonun başında görünür | Yön. m. 23/A (ilk anda görülebilir olma) | `maxStartSec: 3`, `minVisibleSec: 3` |
@@ -273,9 +273,9 @@ Notlar (rules.json'a da yazılacak):
 
 ### 6.5 `data/claim-categories.json`
 
-Story ve Reels için **tek kategori kaynağı**. Gemini şemasındaki enum ve prompt'taki kategori listesi bu dosyadan üretilir.
+Story ve Reels için **tek kategori kaynağı**. AI Agent şemasındaki enum ve prompt'taki kategori listesi bu dosyadan üretilir.
 `risk` alanı yoktur: her kategorinin durumu, ona bağlı CLM_* kuralının `params.status` değeridir (§6.4). "Diğer" kategorisi yoktur;
-Gemini yalnızca listedeki riskli iddiaları döndürür.
+AI Agent yalnızca listedeki riskli iddiaları döndürür.
 
 ```json
 [
@@ -380,7 +380,7 @@ Olumsuzlanmış ibare de sayılmaz: "reklam değil", "reklam falan değil", "#re
 - **VID_003:** Söylenen `claims` CLM_* kurallarıyla değerlendirilir (aşağıda); satır kutu yerine saniyeyi gösterir (`time_s` = kategorideki ilk iddianın `t` değeri), alıntılar saniyeleriyle listelenir ("0:07'deki “…”"). Zaman çizelgesinde işaret ve düzeltme önerisi iddia başına birer tane.
 - **CLM_* (riskli ifadeler, story + Reels ortak, `lib/rules/claims.ts`):**
   - Her kategori için **en fazla bir** satır (UI satırları `ruleId` ile anahtarlıyor). Aynı kategorideki alıntılar birleşir: en fazla 3 alıntı, kalanı "ve N ifade daha". Story'de satır ilk alıntının kutusunu (okuma sırası), Reels'te ilk alıntının saniyesini gösterir.
-  - CLM_DENIAL iki kaynaktan beslenir: kod, olumsuzlanmış "reklam/tanıtım" satırlarını bulur (görsel, caption, Reels ekran yazısı; INF_001'in olumsuzlama testi), Gemini başka sözcüklerle ya da sesli inkârı `ad_denial` olarak etiketler; aynı yeri gösterenler birleşir.
+  - CLM_DENIAL iki kaynaktan beslenir: kod, olumsuzlanmış "reklam/tanıtım" satırlarını bulur (görsel, caption, Reels ekran yazısı; INF_001'in olumsuzlama testi), AI Agent başka sözcüklerle ya da sesli inkârı `ad_denial` olarak etiketler; aynı yeri gösterenler birleşir.
   - `visual_flags` içinde `gambling_ui` varsa ve `gambling` alıntısı yoksa kutusuz bir CLM_GAMBLING satırı ("Görselde şans oyunu/bahis arayüzü var. …").
   - Hiç riskli ifade yoksa tek satır: **CLM_000 `pass`** ("Görselde riskli ifade bulunmadı." / Reels'te "Videoda …").
   - Story'de CLM satırları INF satırlarının ardına eklenir; kontrol listesinde yalnızca CLM_000 "Riskli ifadeler" görünür.
@@ -428,7 +428,7 @@ Kurgusal marka **Lumi Cosmetics**, kurgusal hesap **@azragenc**. Gerçek marka/k
   - `story-test.png`: yukarıdaki kötü örnek → INF_001/002 fail, CLM_000 pass ("Yayına hazır değil · 2 ihlal").
   - `story-test-reklam.png`: aynı yerde "#reklam" → INF_004/005 fail. `story-test-fixed.png`: düzeltilmiş hal → yeşil.
   - `story-test-iddia.png`: üstte doğru "Reklam · Lumi Cosmetics" ibaresi; "İki haftada kırışıklıklarım tamamen yok oldu!", "Dermatoloğum önerdi", "%100 doğal" → yalnızca CLM_RESULT, CLM_EXPERT, CLM_NATURAL `warn` ("Yayından önce gözden geçirin · 3 riskli").
-  - Kayıtlı Gemini çıktıları `data/demo-facts.json`'da (`node scripts/record-demo-facts.mjs http://localhost:3000 <dosya>`). Demo modunda `public/demo`'dan elle yüklenen örnek de dosya adıyla kaydını bulur.
+  - Kayıtlı AI Agent çıktıları `data/demo-facts.json`'da (`node scripts/record-demo-facts.mjs http://localhost:3000 <dosya>`). Demo modunda `public/demo`'dan elle yüklenen örnek de dosya adıyla kaydını bulur.
 - `reels-bad.mp4` (≤ 30 sn, ekip çeker): "#işbirliği" ancak 18. saniyede ve sağ alt köşede; 0:07'de "iki haftada kırışıklıklarım tamamen yok oldu", 0:14'te "dermatoloğum önerdi". Sesli ibare yok.
 - `banner-bad.png`: "%75 İNDİRİM", üzeri çizili "1.999 TL", "499 TL".
 - `prices.csv` (`date,price`, `YYYY-MM-DD`): kampanya başlangıcı `2026-11-20`, 90+ gün. Fiyat 899–999 arasında dalgalanır, **1.999 hiç uygulanmaz**, `2026-11-10`–`2026-11-19` en düşük **899**.
@@ -437,7 +437,7 @@ Kurgusal marka **Lumi Cosmetics**, kurgusal hesap **@azragenc**. Gerçek marka/k
 
 ## 12. İş bölümü (ekip netleştirecek)
 
-- **Kişi 1:** `lib/gemini.ts` + `/api/analyze` (4 assetType, prompt + şema), `lib/pixel.ts`.
+- **Kişi 1:** `lib/ai-agent.ts` + `/api/analyze` (4 assetType, prompt + şema), `lib/pixel.ts`.
 - **Kişi 2:** Tüm ekranlar, `AnnotatedImage`, `VideoTimeline`, `PriceChart`, `fix.ts` (canvas), `/report`.
 - **Kişi 3:** `lib/rules/*` + `lib/csv.ts` + testler, `data/*.json`, demo dosyaları, mevzuat doğrulama; deck ve Muse Image mockup'ları.
   (Kişi 3 kod yazmıyorsa kural motoru Kişi 1'e, `pixel.ts` Kişi 2'ye geçer.)
@@ -446,7 +446,7 @@ Kurgusal marka **Lumi Cosmetics**, kurgusal hesap **@azragenc**. Gerçek marka/k
 
 (5 Aralık 2026'da influencer kapsamına göre güncellendi; eski M3 indirim ve M7 ürün kaldırıldı.)
 
-- **M0:** Kurulum, `.env.example`, `/api/analyze` bir görseli Gemini'ye gönderip ham JSON döndürüyor. **İlk test: demo story'deki küçük etiketin kutusu doğru mu?**
+- **M0:** Kurulum, `.env.example`, `/api/analyze` bir görseli AI Agent'a gönderip ham JSON döndürüyor. **İlk test: demo story'deki küçük etiketin kutusu doğru mu?**
 - **M1:** Story: INF_001–003 + ihlal listesi.
 - **M2:** `AnnotatedImage` + precedents.
 - **M3:** `pixel.ts` → INF_004–005 + arayüz bölgeleri overlay.
@@ -461,11 +461,11 @@ Kurgusal marka **Lumi Cosmetics**, kurgusal hesap **@azragenc**. Gerçek marka/k
 - **Bu bir hackathon prototipi:** en basit çalışan çözümü seç, aşırı mühendislik yapma, demoyu her şeyin önünde tut.
 - Kapsam dışı özellik ekleme. Emin değilsen sor.
 - Kural metinleri, eşikler, emsaller, kategoriler `data/` altındaki JSON'lardan okunur.
-- Gemini'ye karar verdirme; sadece Facts çıkarsın. Şemalarda enum kullan.
+- AI Agent'a karar verdirme; sadece Facts çıkarsın. Şemalarda enum kullan.
 - `lib/rules/*`, `lib/pixel.ts`, `lib/csv.ts` saf fonksiyonlar ve testli.
 - API anahtarı sadece sunucuda.
 - Arayüz metinleri Türkçe.
-- README: ne yaptığı, kurulum, mimari (Gemini gerçekleri çıkarır / kod karar verir), mevzuat ve emsal kaynakları, eşiklerin CheckAd yorumu olduğu, demo verilerinin kurgusal olduğu.
+- README: ne yaptığı, kurulum, mimari (AI Agent gerçekleri çıkarır / kod karar verir), mevzuat ve emsal kaynakları, eşiklerin CheckAd yorumu olduğu, demo verilerinin kurgusal olduğu.
 
 ## 15. Mevzuat hafızası
 

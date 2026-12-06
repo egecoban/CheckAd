@@ -1,14 +1,14 @@
 import type { AnalyzeMeta } from "./types";
 
 /**
- * Browser only. The campaign agent's tools that talk to the outside: reading an item with Gemini
+ * Browser only. The campaign agent's tools that talk to the outside: reading an item with AI Agent
  * (/api/analyze, the same route /story and /reels use) and fingerprinting files for the audit record.
  */
 
 export type Reading<T> = { facts: T; meta: AnalyzeMeta | null; demo: boolean };
 
 /**
- * Reads a story or Reels with Gemini. Falls back to `recorded` (the demo campaign's saved Gemini output)
+ * Reads a story or Reels with AI Agent. Falls back to `recorded` (the demo campaign's saved AI Agent output)
  * when the call fails or demo mode is forced; returns the error text when there is nothing to fall back to.
  */
 export async function readAsset<T>(

@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { AnalysisSteps, MiniSteps, stepsFor } from "@/components/AnalysisSteps";
 import { AnnotatedImage } from "@/components/AnnotatedImage";
-import { GeminiReading } from "@/components/GeminiReading";
+import { AgentReading } from "@/components/AgentReading";
 import { PrecedentCard } from "@/components/PrecedentCard";
 import { STATUS, ViolationList } from "@/components/ViolationList";
 import { useDemoMode, useFlip, useResetShortcut, useScrollLock } from "@/components/campaign/hooks";
@@ -665,7 +665,7 @@ function ItemDrawer({
 
         {sub.assetType === "reels" && sub.result?.reels && (
           <div className="mx-5 mb-5">
-            <GeminiReading facts={sub.result.reels} reading={sub.result.meta ?? null} demo={sub.result.demo} onSeek={seek} />
+            <AgentReading facts={sub.result.reels} reading={sub.result.meta ?? null} demo={sub.result.demo} onSeek={seek} />
           </div>
         )}
 
@@ -805,7 +805,7 @@ function AuditSheet({ campaign, rows, evidence, created }: { campaign: Campaign;
                 </p>
                 {r.reels && (
                   <p>
-                    <b>Gemini okuması:</b> {seconds.format(r.reels.duration_s)} sn video, {Math.max(1, Math.ceil(r.reels.duration_s * (r.meta?.fps ?? 1)))} kare
+                    <b>AI Agent okuması:</b> {seconds.format(r.reels.duration_s)} sn video, {Math.max(1, Math.ceil(r.reels.duration_s * (r.meta?.fps ?? 1)))} kare
                     izlendi; ses dinlendi, {r.reels.transcript?.length ?? 0} cümle döküldü
                     {r.meta?.tokens && ` (${r.meta.tokens.video + r.meta.tokens.audio} görüntü + ses token'ı)`}.
                   </p>
@@ -818,7 +818,7 @@ function AuditSheet({ campaign, rows, evidence, created }: { campaign: Campaign;
                 {sub.fixedBlobKey && r.fixed && (
                   <p>
                     <b>Ajanın değişikliği:</b> reklam ibaresi etiketi eklendi
-                    {r.fixed.verified ? ", görsel yeniden okunup kurallardan geçirildi." : "; Gemini yeniden okuyamadığı için doğrulanmadı."}
+                    {r.fixed.verified ? ", görsel yeniden okunup kurallardan geçirildi." : "; AI Agent yeniden okuyamadığı için doğrulanmadı."}
                   </p>
                 )}
                 <p>
@@ -835,7 +835,7 @@ function AuditSheet({ campaign, rows, evidence, created }: { campaign: Campaign;
       </section>
 
       <footer className="border-t border-brand-100 pt-3 text-[11px] text-ink-soft">
-        Görseldeki yazılar Google Gemini ile okunur; her madde CheckAd’in kural motoru tarafından yazılı kurallara göre değerlendirilir.
+        Görseldeki yazılar AI Agent ile okunur; her madde CheckAd’in kural motoru tarafından yazılı kurallara göre değerlendirilir.
         Yayın öncesi ön kontroldür, hukuki görüş değildir.
       </footer>
     </article>

@@ -1,4 +1,4 @@
-/** Gemini standard: [ymin, xmin, ymax, xmax], each normalized to 0–1000. */
+/** AI Agent standard: [ymin, xmin, ymax, xmax], each normalized to 0–1000. */
 export type Box2D = [number, number, number, number];
 
 export type AssetType = "story" | "reels";
@@ -28,7 +28,7 @@ export type SubjectKind = (typeof SUBJECT_KINDS)[number];
 export type StorySubject = { kind: SubjectKind; box_2d: Box2D };
 export type VisualFlag = (typeof VISUAL_FLAGS)[number];
 
-/** Facts extracted by Gemini from a story image. No decisions here. */
+/** Facts extracted by AI Agent from a story image. No decisions here. */
 export type StoryFacts = {
   texts: StoryText[];
   brands_visible: string[];
@@ -64,15 +64,15 @@ export type ClaimQuote = {
   time_s?: number;
 };
 
-/** Input tokens Gemini reports per kind of content (usageMetadata.promptTokensDetails). */
+/** Input tokens AI Agent reports per kind of content (usageMetadata.promptTokensDetails). */
 export type InputTokens = { video: number; audio: number; image: number; text: number };
 
 export type AnalyzeMeta = {
   model: string;
   ms: number;
-  /** What Gemini actually took in: shows the frames and the sound were processed. */
+  /** What AI Agent actually took in: shows the frames and the sound were processed. */
   tokens?: InputTokens;
-  /** Frames per second sampled from a video (Gemini's default is 1). */
+  /** Frames per second sampled from a video (AI Agent's default is 1). */
   fps?: number;
 };
 
@@ -106,7 +106,7 @@ export type Claim = {
 /** A sentence heard in the video and the second it starts. */
 export type SpokenLine = { t: number; text: string };
 
-/** Facts extracted by Gemini from a Reels video. No decisions here. */
+/** Facts extracted by AI Agent from a Reels video. No decisions here. */
 export type ReelsFacts = {
   /** Everything said in the video, sentence by sentence (shown as proof that the audio was heard; no rule reads it). */
   transcript?: SpokenLine[];

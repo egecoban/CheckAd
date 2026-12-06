@@ -73,15 +73,15 @@ function boxesTouch(a: Box2D, b: Box2D): boolean {
 /**
  * Risky claims written in the image (CLM_*), each row pointing at the box of its first quote.
  * CLM_DENIAL also gets the lines code finds ("reklam falan değil", lib/rules/influencer.ts adDenials)
- * unless Gemini already tagged the same spot; the row says when the line sits under Instagram's UI.
+ * unless AI Agent already tagged the same spot; the row says when the line sits under Instagram's UI.
  */
 export function storyClaimOutcomes(facts: StoryContext["facts"], caption = "", zones: Zone[] = []) {
-  const gemini: ClaimItem[] = facts.claims.map((c) => ({ quote: c.quote, category: c.category, box_2d: c.box_2d }));
-  const tagged = gemini.filter((c) => c.category === AD_DENIAL);
+  const fromAgent: ClaimItem[] = facts.claims.map((c) => ({ quote: c.quote, category: c.category, box_2d: c.box_2d }));
+  const tagged = fromAgent.filter((c) => c.category === AD_DENIAL);
   const found: ClaimItem[] = adDenials(facts, caption, disclosureConfig())
     .filter((d) => !d.box_2d || !tagged.some((c) => c.box_2d && boxesTouch(c.box_2d, d.box_2d!)))
     .map((d) => ({ quote: d.quote, category: AD_DENIAL, box_2d: d.box_2d }));
-  const outcomes = claimOutcomes([...gemini, ...found], facts.visual_flags, {
+  const outcomes = claimOutcomes([...fromAgent, ...found], facts.visual_flags, {
     ...claimsConfig(),
     formatQuote: (item) => `“${item.quote}”`,
     passKey: "pass",
@@ -222,7 +222,7 @@ function reelsCaptionOutcomes(
 
 /**
  * On-screen Reels texts that deny the ad ("reklam değil"). Overlays on screen together are read together,
- * as videoDisclosures does ("#reklam" + "değil"). Skipped when Gemini tagged the same words as ad_denial.
+ * as videoDisclosures does ("#reklam" + "değil"). Skipped when AI Agent tagged the same words as ad_denial.
  */
 function reelsDenials(facts: ReelsFacts): ClaimItem[] {
   const cfg = disclosureConfig();

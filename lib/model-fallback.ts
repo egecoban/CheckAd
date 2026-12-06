@@ -1,5 +1,5 @@
 /**
- * Gemini model fallback: when a model is out of quota (429) or overloaded (5xx), the same request goes to
+ * AI Agent model fallback: when a model is out of quota (429) or overloaded (5xx), the same request goes to
  * the next model in the chain (also when a model has been removed: 404). A model that failed that way is skipped for a while (daily quota: an hour),
  * so later requests do not wait on it again. Other errors (bad request, bad key) are thrown at once.
  */
@@ -74,7 +74,7 @@ export async function withModelFallback<T>(
   const ready = chain.filter((m) => (skippedUntil.get(m) ?? 0) <= t);
   const cooling = chain.filter((m) => (skippedUntil.get(m) ?? 0) > t);
   const attempts: FallbackAttempt[] = [];
-  let lastError: unknown = new Error("Gemini modeli tanımlı değil.");
+  let lastError: unknown = new Error("AI_AGENT_MODEL tanımlı değil. .env.local dosyasına ekleyin.");
 
   for (const model of [...ready, ...cooling]) {
     if (attempts.length > 0 && (signal?.aborted || now() - t > budgetMs)) break;
@@ -93,7 +93,7 @@ export async function withModelFallback<T>(
       const message = err instanceof Error ? err.message : String(err);
       skippedUntil.set(model, now() + cooldownMs(status!, message));
       attempts.push({ model, status: status!, reason: message.slice(0, 200) });
-      console.warn(`[gemini] ${model} → ${status}; sıradaki modele geçiliyor`);
+      console.warn(`[ai-agent] ${model} → ${status}; sıradaki modele geçiliyor`);
       lastError = err;
     }
   }

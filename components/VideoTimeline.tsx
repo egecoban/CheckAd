@@ -46,7 +46,7 @@ export function VideoTimeline({
   markers: TimelineMarker[];
   /** The disclosure must appear within the first `windowSec` seconds (VID_001 maxStartSec). */
   windowSec: number;
-  /** Duration from Gemini, used until the browser has read the video's own duration. */
+  /** Duration from AI Agent, used until the browser has read the video's own duration. */
   durationHint?: number;
   /** UI zone the disclosure collides with (INF_005), tinted on the video. */
   collisionZone?: Zone | null;

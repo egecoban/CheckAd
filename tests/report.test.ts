@@ -46,7 +46,7 @@ const report: StoryReport = {
       v("INF_006", "na"),
     ],
     caption: "",
-    reading: { kind: "live", model: "gemini", ms: 4000 },
+    reading: { kind: "live", model: "ai-agent", ms: 4000 },
   },
 };
 

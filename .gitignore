@@ -43,3 +43,10 @@ next-env.d.ts
 
 # design review captures
 /.impeccable/review/
+
+# demo video build (sunum/)
+sunum/node_modules
+sunum/clips
+sunum/**/*.mp4
+sunum/video/.hyperframes
+sunum/video/assets

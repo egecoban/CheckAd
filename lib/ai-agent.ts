@@ -22,51 +22,34 @@ import {
 } from "./types";
 
 /**
- * Gemini only extracts facts. It never decides whether something is a violation:
+ * AI Agent only extracts facts. It never decides whether something is a violation:
  * that is the job of lib/rules/*.
  */
 
-// Benchmarked 2026-12-05 on the test story (scripts/bench-gemini.mjs): gemini-3.5-flash
-// boxes the small tag within ±1/1000 in 3–6 s; gemini-3.8-flash is as accurate but took 80–90 s.
-// Override with GEMINI_MODEL.
-const DEFAULT_MODEL = "gemini-3.5-flash";
-
-export function getModelName() {
-  return process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+/**
+ * Model ids live only in the environment (.env.local), never in the code:
+ * - AI_AGENT_MODEL: the main model.
+ * - AI_AGENT_FALLBACK_MODELS: tried in order when the main one is out of quota (429), overloaded (5xx)
+ *   or gone (404). Comma-separated; "none" for no fallback.
+ * - AI_AGENT_REELS_FALLBACK_MODELS: the Reels chain, when it should differ (some light models misread
+ *   on-screen times in video); empty = AI_AGENT_FALLBACK_MODELS.
+ * The team's .env.local carries the benchmarked chain and notes on why each model is in it.
+ */
+export function getModelName(): string {
+  return process.env.AI_AGENT_MODEL?.trim() ?? "";
 }
 
-/**
- * Free-tier models tried in order when the main one is out of quota (429), overloaded (5xx) or gone (404).
- * Checked 2026-12-05 against this project's request config (JSON schema + thinkingLevel) and the AI Studio
- * free-tier limits; box = the test story's small "#işbirliği" tag (gemini-3.5-flash: [892,863,907,962]).
- * - gemini-3.5-flash-lite, gemini-3.1-flash-lite: 500/day, 15/min; 2–4 s, box within ±5/1000; also
- *   return faces/products well. First in line: fast and steady.
- * - gemini-4-hydrogen: 20/day, 5/min; accurate (box [891,860,908,962]) but often busy: of 7 calls on
- *   2026-12-05, 4 were 503 or took 12–30+ s. Kept behind the lite models.
- * - gemini-3.6-flash: 20/day, 5/min (same family and limit as the main model).
- * Same-file comparison on 2026-12-05 (5 demo stories ×2, reels-bad.mp4): 3.5-flash-lite gave the same
- * decisions every run; 3.1-flash-lite read the Reels "#reklam" as on screen 0–10 s (really 6.8–8 s), so
- * VID_001 passed a failing video: it is left out of the Reels chain. Hydrogen timed out on 3 of 5 stories
- * at 12 s, so it goes last.
- * Left out: gemini-3.7/3.8-flash and flash-latest (free, but 70–110 s), gemini-3-flash-preview (404 through
- * the SDK), Pro models (no free tier), 2.5 models (closed to new keys), Gemma (no thinkingLevel).
- * Override with GEMINI_FALLBACK_MODELS (comma-separated; "none" for no fallback; empty = this list).
- */
-const DEFAULT_FALLBACK_MODELS = {
-  story: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-4-hydrogen"],
-  reels: ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-4-hydrogen"],
-} as const;
-
-/** The model chain for one request: GEMINI_MODEL (or the default), then the fallbacks for that asset type. */
+/** The model chain for one request: AI_AGENT_MODEL, then the fallbacks for that asset type. */
 export function getModelChain(asset: "story" | "reels"): string[] {
-  const env = process.env.GEMINI_FALLBACK_MODELS?.trim();
-  const fallbacks = !env ? [...DEFAULT_FALLBACK_MODELS[asset]] : env.toLowerCase() === "none" ? [] : parseModelList(env);
+  const reels = asset === "reels" ? process.env.AI_AGENT_REELS_FALLBACK_MODELS?.trim() : "";
+  const env = reels || process.env.AI_AGENT_FALLBACK_MODELS?.trim() || "";
+  const fallbacks = !env || env.toLowerCase() === "none" ? [] : parseModelList(env);
   return modelChain(getModelName(), fallbacks);
 }
 
 let client: GoogleGenAI | null = null;
 function getClient() {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const apiKey = process.env.AI_AGENT_API_KEY?.trim();
   if (!apiKey) throw new MissingApiKeyError();
   client ??= new GoogleGenAI({ apiKey });
   return client;
@@ -74,7 +57,7 @@ function getClient() {
 
 export class MissingApiKeyError extends Error {
   constructor() {
-    super("GEMINI_API_KEY tanımlı değil. .env.local dosyasına ekleyin.");
+    super("AI_AGENT_API_KEY tanımlı değil. .env.local dosyasına ekleyin.");
   }
 }
 
@@ -216,7 +199,7 @@ export function parseStoryFacts(raw: unknown): StoryFacts {
 
 /**
  * Time limits, kept under the pages' own timeouts (story 30 s, Reels 45 s): one model gets `attempt` ms,
- * then the next is tried; after `budget` ms no new model is started. A slow free model (gemini-4-hydrogen
+ * then the next is tried; after `budget` ms no new model is started. A slow free model (one
  * once took >30 s on a story it read in 4 s before) then costs one attempt, not the whole request.
  */
 const STORY_LIMITS = { attemptTimeoutMs: 12_000, budgetMs: 16_000 };
@@ -238,7 +221,7 @@ export async function extractStoryFacts(image: { base64: string; mimeType: strin
         responseSchema: storySchema,
         // Extraction needs little reasoning; LOW roughly halves latency with the same boxes.
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-        // No temperature override: newer Gemini models are tuned for the default and
+        // No temperature override: newer AI Agent models are tuned for the default and
         // can loop at low temperatures, which would truncate the JSON.
         abortSignal,
       },
@@ -247,12 +230,12 @@ export async function extractStoryFacts(image: { base64: string; mimeType: strin
   );
 
   const text = response.text;
-  if (!text) throw new Error("Gemini boş yanıt döndürdü.");
+  if (!text) throw new Error("AI Agent boş yanıt döndürdü.");
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch {
-    throw new Error("Gemini yanıtı JSON olarak okunamadı.");
+    throw new Error("AI Agent yanıtı JSON olarak okunamadı.");
   }
   return { facts: parseStoryFacts(raw), model };
 }
@@ -402,20 +385,20 @@ export function parseReelsFacts(raw: unknown): ReelsFacts {
 }
 
 /**
- * Inline video limit. The Gemini docs disagree (video page: inline "under 20MB total request size";
+ * Inline video limit. The AI Agent docs disagree (video page: inline "under 20MB total request size";
  * file-input page: 100 MB per request), so we keep the stricter one: base64 grows bytes by 4/3, so
  * ~14 MB of raw video is ~20 MB of request. Larger files go through the Files API.
- * https://ai.google.dev/gemini-api/docs/video-understanding
+ * (provider docs: video understanding)
  */
 export const INLINE_VIDEO_MAX_BYTES = 14 * 1024 * 1024;
 
-/** Optional frame sampling override (GEMINI_VIDEO_FPS, valid range (0, 24]); Gemini's default is 1 fps. */
+/** Optional frame sampling override (AI_AGENT_VIDEO_FPS, valid range (0, 24]); AI Agent's default is 1 fps. */
 function videoFps(): number | undefined {
-  const fps = Number(process.env.GEMINI_VIDEO_FPS);
+  const fps = Number(process.env.AI_AGENT_VIDEO_FPS);
   return Number.isFinite(fps) && fps > 0 && fps <= 24 ? fps : undefined;
 }
 
-/** Gemini's input token counts by modality (VIDEO, AUDIO, IMAGE, TEXT). */
+/** AI Agent's input token counts by modality (VIDEO, AUDIO, IMAGE, TEXT). */
 export function inputTokens(details: { modality?: string; tokenCount?: number }[] | undefined): InputTokens | undefined {
   if (!details?.length) return undefined;
   const out: InputTokens = { video: 0, audio: 0, image: 0, text: 0 };
@@ -426,7 +409,7 @@ export function inputTokens(details: { modality?: string; tokenCount?: number }[
   return out;
 }
 
-/** Uploads a large video to the Files API and waits until Gemini has processed it. */
+/** Uploads a large video to the Files API and waits until AI Agent has processed it. */
 async function uploadVideo(ai: GoogleGenAI, data: Buffer, mimeType: string) {
   let file = await ai.files.upload({
     file: new Blob([new Uint8Array(data)], { type: mimeType }),
@@ -438,7 +421,7 @@ async function uploadVideo(ai: GoogleGenAI, data: Buffer, mimeType: string) {
     await new Promise((r) => setTimeout(r, 2000));
     file = await ai.files.get({ name: file.name! });
   }
-  if (file.state === FileState.FAILED || !file.uri) throw new Error("Video Gemini'de işlenemedi.");
+  if (file.state === FileState.FAILED || !file.uri) throw new Error("Video AI Agent'ta işlenemedi.");
   return file;
 }
 
@@ -468,12 +451,12 @@ export async function extractReelsFacts(video: { data: Buffer; mimeType: string 
       { ...REELS_LIMITS, signal },
     );
     const text = response.text;
-    if (!text) throw new Error("Gemini boş yanıt döndürdü.");
+    if (!text) throw new Error("AI Agent boş yanıt döndürdü.");
     let raw: unknown;
     try {
       raw = JSON.parse(text);
     } catch {
-      throw new Error("Gemini yanıtı JSON olarak okunamadı.");
+      throw new Error("AI Agent yanıtı JSON olarak okunamadı.");
     }
     return {
       facts: parseReelsFacts(raw),

@@ -37,7 +37,7 @@ export function StoryPreview({
   onDemo: () => void;
   /** UI zone the disclosure collides with (INF_005), tinted on the image. */
   collisionZone?: Zone | null;
-  /** Every text box Gemini read; label chips avoid covering them. */
+  /** Every text box AI Agent read; label chips avoid covering them. */
   obstacles?: Box2D[];
   /** "Böyle düzeltilirse" view: `src` is the suggested version; a big green tick goes on the photo. */
   approved?: boolean;

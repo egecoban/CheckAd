@@ -1,5 +1,5 @@
 // Timestamp test for Reels (spec §13 M5): sends a video to /api/analyze (same prompt and schema as the
-// app), prints Gemini's Facts JSON and compares it with the expected demo values (spec §11).
+// app), prints AI Agent's Facts JSON and compares it with the expected demo values (spec §11).
 // Needs the dev server: npm run dev, then
 //   node scripts/probe-reels.mjs [public/demo/reels-bad.mp4] [--base http://localhost:3000] [--save]
 // --save stores the facts in data/demo-reels-facts.json (used by demo mode, /reels?demo=1).
@@ -68,7 +68,7 @@ if (flag("--save")) {
   const FILE = "data/demo-reels-facts.json";
   const out = existsSync(FILE) ? JSON.parse(readFileSync(FILE, "utf8")) : {};
   out._note =
-    "Örnek Reels videoları için Gemini'nin gerçek çıktısı (node scripts/probe-reels.mjs <video> --save ile kaydedildi). Yalnızca demo modunda kullanılır.";
+    "Örnek Reels videoları için AI Agent'ın gerçek çıktısı (node scripts/probe-reels.mjs <video> --save ile kaydedildi). Yalnızca demo modunda kullanılır.";
   out[basename(path)] = facts;
   writeFileSync(FILE, JSON.stringify(out, null, 2) + "\n");
   console.log(`${FILE} yazıldı (${basename(path)})`);

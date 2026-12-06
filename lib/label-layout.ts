@@ -1,6 +1,6 @@
 /**
  * Where to put the label chip of each annotated box so it covers no text: the other boxes, every text
- * Gemini read (`obstacles`), and the chips already placed. Pure; all values in pixels of the shown image.
+ * AI Agent read (`obstacles`), and the chips already placed. Pure; all values in pixels of the shown image.
  */
 
 export type Rect = { x: number; y: number; w: number; h: number };

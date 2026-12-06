@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Check, FileText, ListChecks, LoaderCircle, Plus, RotateCcw, Wand2, X } from "lucide-react";
 import { AnalysisSteps, REELS_STEPS, useAnalysisSteps } from "@/components/AnalysisSteps";
-import { GeminiReading } from "@/components/GeminiReading";
+import { AgentReading } from "@/components/AgentReading";
 import { PrecedentCard, SanctionNote } from "@/components/PrecedentCard";
 import { VideoTimeline } from "@/components/VideoTimeline";
 import { RuleChecklist, ViolationList } from "@/components/ViolationList";
@@ -29,13 +29,13 @@ import { cn } from "@/lib/utils";
 /** Sample video for "Örnek Reels ile dene" (spec §11); its facts are recorded in data/demo-reels-facts.json. */
 const DEMO_SAMPLE = "reels-bad.mp4";
 const DEMO_FACTS = demoReelsFacts as unknown as Record<string, ReelsFacts | undefined>;
-/** The real Gemini call each demo record came from (model, time, input tokens). */
+/** The real AI Agent call each demo record came from (model, time, input tokens). */
 const DEMO_READINGS = (demoReelsFacts as unknown as { _readings?: Record<string, AnalyzeMeta | undefined> })._readings ?? {};
 const VIDEO_TYPES = new Set(["video/mp4", "video/quicktime", "video/webm"]);
 const WINDOW_SEC = getRule("VID_001").params.maxStartSec as number;
 /** Clicking a moment starts playback slightly earlier, so the first word of a sentence is not cut. */
 const LEAD_IN_SEC = 0.3;
-/** A stalled Gemini call (venue wifi) must not leave the spinner running; past this the recorded sample facts are used. */
+/** A stalled AI Agent call (venue wifi) must not leave the spinner running; past this the recorded sample facts are used. */
 const ANALYZE_TIMEOUT_MS = 45_000;
 
 const seconds = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
@@ -120,7 +120,7 @@ export default function ReelsPage() {
   }
 
   /**
-   * Reads the video with Gemini. If that fails (network, quota) or /reels?demo=1 is open, falls back to
+   * Reads the video with AI Agent. If that fails (network, quota) or /reels?demo=1 is open, falls back to
    * the facts recorded for the sample video, and says so on screen.
    */
   async function analyze() {
@@ -200,7 +200,7 @@ export default function ReelsPage() {
     void v.play().catch(() => undefined);
   }
 
-  // Rules run in the browser: editing brand, handle or caption updates the result instantly, no new Gemini call.
+  // Rules run in the browser: editing brand, handle or caption updates the result instantly, no new AI Agent call.
   const violations = useMemo(
     () => (facts ? evaluateReels({ facts, brandName, handle, caption, contrastByBox }) : null),
     [facts, brandName, handle, caption, contrastByBox],
@@ -443,7 +443,7 @@ export default function ReelsPage() {
           )}
 
           {summary && facts && (
-            <GeminiReading
+            <AgentReading
               facts={facts}
               reading={meta ?? (demo && source ? (DEMO_READINGS[source] ?? null) : null)}
               demo={demo}

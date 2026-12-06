@@ -1,25 +1,27 @@
-// Generates the demo campaign for /campaign (fictional brand Lumi Cosmetics, fictional @demo_* accounts).
+// Generates the demo campaign for /campaign (fictional brand Lumi Cosmetics, fictional accounts, AI-generated people).
+// A story with a realistic version in public/demo/campaign/photos/ uses it as it is (resized to 1080×1920);
+// the drawn placeholder below is the fallback and documents what each story is for.
 // Usage: node scripts/make-campaign.mjs   → public/demo/campaign/*.png + manifest.json
-// Then record Gemini's facts: node scripts/record-demo-facts.mjs http://localhost:3000 campaign/kampanya-01.png …
+// Then record AI Agent's facts: node scripts/record-demo-facts.mjs http://localhost:3000 campaign/kampanya-01.png …
 //
-// What each story is for (the agent's behaviour on the board):
-//   01 correct label, no claims                       → Yayına hazır
+// What each story is for (the agent's behaviour on the board; the photo versions carry the same roles):
+//   01 correct label, everyday lines                   → Yayına hazır
 //   02 tiny "#işbirliği"                               → agent adds the label → Ajan düzeltti
-//   03 tiny low-contrast "#reklam" under the UI       → agent adds the label → Ajan düzeltti
-//   04 correct label + "tamamen yok oldu"             → Influencer'a geri (kesin sonuç)
-//   05 "#işbirliği" + "tamamen geçti"                 → label added, the claim stays → Influencer'a geri
-//   06 correct label + "dermatolojik olarak test edildi" → evidence file clears it → Yayına hazır
-//   07 "Reklam değil, kendi paramla aldım"            → ad denial → Influencer'a geri
-//   08 correct label + "tamamen yok oldu" + "%100 doğal" → Influencer'a geri
+//   03 tiny low-contrast "#reklam" under the UI        → agent adds the label → Ajan düzeltti
+//   04 correct label + treatment claim (akne, sivilce) → Influencer'a geri
+//   05 "#işbirliği" + "tamamen geçti" (drawn only)     → label added, the claim stays → Influencer'a geri
+//   06 correct label + "dermatolojik olarak test edildi" → warning only, evidence file → Yayına hazır
+//   07 "Kesinlikle reklam değil" + migraine claim      → ad denial + treatment → Influencer'a geri
+//   08 label + rosacea treatment + "%100 doğal"        → Influencer'a geri (spare, not in the demo pool)
 // Two-window demo (data/demo-campaign.json), the lead influencer @damlademirci:
-//   damla-a.png     correct label, no claims                          → Yayına hazır
-//   damla-b.png     no disclosure + "Egzamam bu kremle iyileşti!"     → treatment claim → Influencer'a geri
-//   damla-b-v2.png  damla-b with the claim removed and the label added → Yayına hazır (v2)
-// Together with reels-bad.mp4 (0:07 "tamamen yok oldu"), four items share the "kesin sonuç" claim, and four
-// lack a disclosure: the campaign insights point at the brief.
-import { mkdirSync, writeFileSync } from "node:fs";
+//   damla-a.png     correct label, everyday lines                     → Yayına hazır
+//   damla-b.png     no disclosure + eczema/psoriasis treatment claim  → Influencer'a geri
+//   damla-b-v2.png  same photo, claims replaced, label added           → Yayına hazır (v2, Onaylandı on the phone)
+// After changing a photo, re-record its reading: node scripts/record-demo-facts.mjs http://localhost:3000 campaign/<file>
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
 
+const OUT = "public/demo/campaign";
 const W = 1080;
 const H = 1920;
 const FONT = `font-family="Helvetica, Arial, sans-serif"`;
@@ -61,7 +63,15 @@ const pill = (y, text, t, size = 56) => {
   ${line(y, text, { size, color: t.accent }, t)}`;
 };
 
-function story(theme, shape, parts) {
+/** The realistic version of a story (public/demo/campaign/photos/<id>.jpeg), if the team made one. */
+function photoOf(id) {
+  for (const ext of ["jpg", "jpeg", "png", "webp"]) if (existsSync(`${OUT}/photos/${id}.${ext}`)) return `${OUT}/photos/${id}.${ext}`;
+  return null;
+}
+
+function story(theme, shape, parts, photo = null) {
+  // A realistic story made by hand (the team's image model, text already on the photo): used as it is.
+  if (photo) return { photo };
   const t = THEMES[theme];
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
   <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
@@ -77,57 +87,61 @@ function story(theme, shape, parts) {
 const STORIES = [
   {
     file: "kampanya-01.png", influencer: "@oyaungan",
-    svg: story("lilac", "bottle", (t) => [label, line(470, "Sabah rutinim", {}, t), line(545, "Lumi C serumu ile başlıyor", { size: 46, bold: false }, t)]),
+    svg: story("lilac", "bottle", (t) => [label, line(470, "Sabah rutinim", {}, t), line(545, "Lumi C serumu ile başlıyor", { size: 46, bold: false }, t)], photoOf("kampanya-01")),
   },
   {
     file: "kampanya-02.png", influencer: "@nisaakgun",
-    svg: story("peach", "jar", (t) => [line(420, "Yeni favori kremim", {}, t), line(495, "Dokusu çok hafif, bayıldım", { size: 46, bold: false }, t), tinyTag("#işbirliği", "#fff4ea")]),
+    svg: story("peach", "jar", (t) => [line(420, "Yeni favori kremim", {}, t), line(495, "Dokusu çok hafif, bayıldım", { size: 46, bold: false }, t), tinyTag("#işbirliği", "#fff4ea")], photoOf("kampanya-02")),
   },
   {
     file: "kampanya-03.png", influencer: "@aysegulkaraoglan",
-    svg: story("mint", "tube", (t) => [line(420, "Akşam bakımım", {}, t), line(495, "Bu jel kremi her gece sürüyorum", { size: 46, bold: false }, t), tinyTag("#reklam", "#effcf6")]),
+    svg: story("mint", "tube", (t) => [line(420, "Akşam bakımım", {}, t), line(495, "Bu jel kremi her gece sürüyorum", { size: 46, bold: false }, t), tinyTag("#reklam", "#effcf6")], photoOf("kampanya-03")),
   },
   {
     file: "kampanya-04.png", influencer: "@ozanyalcin",
-    svg: story("sky", "bottle", (t) => [label, line(500, "2 haftada lekelerim", {}, t), line(578, "tamamen yok oldu!", {}, t)]),
+    svg: story("sky", "bottle", (t) => [label, line(500, "2 haftada lekelerim", {}, t), line(578, "tamamen yok oldu!", {}, t)], photoOf("kampanya-04")),
   },
   {
     file: "kampanya-05.png", influencer: "@egemenilerigelen",
-    svg: story("sand", "jar", (t) => [line(440, "1 haftada sivilcelerim", {}, t), line(518, "tamamen geçti!", {}, t), tinyTag("#işbirliği", "#fbf5ea")]),
+    svg: story("sand", "jar", (t) => [line(440, "1 haftada sivilcelerim", {}, t), line(518, "tamamen geçti!", {}, t), tinyTag("#işbirliği", "#fbf5ea")], photoOf("kampanya-05")),
   },
   {
     file: "kampanya-06.png", influencer: "@nevaakburak",
-    svg: story("rose", "tube", (t) => [label, line(500, "Hassas ciltler için", {}, t), pill(1520, "Dermatolojik olarak test edildi", t, 46)]),
+    svg: story("rose", "tube", (t) => [label, line(500, "Hassas ciltler için", {}, t), pill(1520, "Dermatolojik olarak test edildi", t, 46)], photoOf("kampanya-06")),
   },
   {
     file: "kampanya-07.png", influencer: "@egemenilerigelen",
-    svg: story("peach", "bottle", (t) => [line(440, "Reklam değil,", {}, t), line(518, "kendi paramla aldım!", {}, t), line(1500, "Herkese tavsiye ederim", { size: 46, bold: false }, t)]),
+    svg: story("peach", "bottle", (t) => [line(440, "Reklam değil,", {}, t), line(518, "kendi paramla aldım!", {}, t), line(1500, "Herkese tavsiye ederim", { size: 46, bold: false }, t)], photoOf("kampanya-07")),
   },
   {
     file: "kampanya-08.png", influencer: "@damlademirci",
-    svg: story("lilac", "jar", (t) => [label, line(500, "3 günde kırışıklıklarım", {}, t), line(578, "tamamen yok oldu!", {}, t), pill(1540, "%100 doğal", t)]),
+    svg: story("lilac", "jar", (t) => [label, line(500, "3 günde kırışıklıklarım", {}, t), line(578, "tamamen yok oldu!", {}, t), pill(1540, "%100 doğal", t)], photoOf("kampanya-08")),
   },
 ];
 
 const damlaB = (withClaim) =>
   story("rose", "jar", (t) => [
-    ...(withClaim ? [line(440, "Egzamam bu kremle", {}, t), line(518, "iyileşti!", {}, t)] : [label]),
+    ...(withClaim ? [line(440, "Egzamam bu kremle", {}, t), line(518, "iyileşti!", {}, t)] : [label, line(470, "Akşam rutinimin yeni parçası", {}, t)]),
     line(1500, "Her akşam sürüyorum", { size: 46, bold: false }, t),
     tinyTag("#işbirliği", "#fbd9df"),
-  ]);
+  ], photoOf(withClaim ? "damla-b" : "damla-b-v2"));
 const DAMLA = [
   {
     file: "damla-a.png",
-    svg: story("sky", "tube", (t) => [label, line(470, "Yaz rutinim", {}, t), line(545, "Lumi güneş kremi hep çantamda", { size: 46, bold: false }, t)]),
+    svg: story("sky", "tube", (t) => [label, line(470, "Yaz rutinim", {}, t), line(545, "Lumi güneş kremi hep çantamda", { size: 46, bold: false }, t)], photoOf("damla-a")),
   },
   { file: "damla-b.png", svg: damlaB(true) },
   { file: "damla-b-v2.png", svg: damlaB(false) },
 ];
 
-const OUT = "public/demo/campaign";
 mkdirSync(OUT, { recursive: true });
 for (const s of [...STORIES, ...DAMLA]) {
-  await sharp(Buffer.from(s.svg)).png().toFile(`${OUT}/${s.file}`);
+  if (typeof s.svg === "string") await sharp(Buffer.from(s.svg)).png().toFile(`${OUT}/${s.file}`);
+  else
+    await sharp(s.svg.photo)
+      .resize(W, H, { fit: "cover" })
+      .png()
+      .toFile(`${OUT}/${s.file}`);
   console.log(`${OUT}/${s.file} yazıldı`);
 }
 

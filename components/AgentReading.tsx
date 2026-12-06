@@ -10,10 +10,10 @@ const decimal = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
 const integer = new Intl.NumberFormat("tr-TR");
 
 /**
- * What Gemini took in from the video and what it heard and read, so the viewer can see the frames and the
+ * What AI Agent took in from the video and what it heard and read, so the viewer can see the frames and the
  * sound were really processed. Shows facts only; every decision is still made by the rule engine.
  */
-export function GeminiReading({
+export function AgentReading({
   facts,
   reading,
   demo,
@@ -36,16 +36,16 @@ export function GeminiReading({
   };
 
   return (
-    <article className="@container flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-card ring-1 ring-brand-100/70" aria-labelledby="gemini-reading-title">
+    <article className="@container flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-card ring-1 ring-brand-100/70" aria-labelledby="agent-reading-title">
       <div className="flex items-start gap-3.5">
         <span className="grid size-10 shrink-0 place-items-center rounded-[13px] bg-meta text-white shadow-[0_8px_18px_-8px_rgb(102_52_220/0.7)]">
           <Sparkles className="size-5" strokeWidth={2.2} aria-hidden />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h3 id="gemini-reading-title" className="text-[15px] font-bold text-ink">
-            Gemini ne gördü, ne duydu
+          <h3 id="agent-reading-title" className="text-[15px] font-bold text-ink">
+            AI Agent ne gördü, ne duydu
           </h3>
-          <p className="text-[13px] text-ink-soft">Gemini videoyu izleyip dinler; kararı CheckAd’in yazılı kuralları verir.</p>
+          <p className="text-[13px] text-ink-soft">AI Agent videoyu izleyip dinler; kararı CheckAd’in yazılı kuralları verir.</p>
         </div>
       </div>
 
@@ -65,7 +65,7 @@ export function GeminiReading({
         )}
         {reading && (
           <Stat muted>
-            {reading.model} · {decimal.format(reading.ms / 1000)} sn{demo && " · kayıtlı okuma"}
+            AI Agent · {decimal.format(reading.ms / 1000)} sn{demo && " · kayıtlı okuma"}
           </Stat>
         )}
       </ul>

@@ -13,7 +13,7 @@ export function assetTypeOf(file: File): "story" | "reels" | null {
   return file.type.startsWith("video/") ? "reels" : file.type.startsWith("image/") ? "story" : null;
 }
 
-/** A real upload: always read live by Gemini, demo mode or not. */
+/** A real upload: always read live by AI Agent, demo mode or not. */
 export async function submitFile(campaignId: string, influencer: string, file: File): Promise<Submission | null> {
   const assetType = assetTypeOf(file);
   if (!assetType) return null;

@@ -6,7 +6,7 @@
 //   story-test-iddia.png   correct "Reklam · Lumi Cosmetics" label, but three risky claims → only CLM_* rows
 // The top 11% and bottom 12% are Instagram UI zones (data/ui-zones.json), so content starts lower.
 // Only some files: node scripts/make-test-story.mjs story-test-iddia.png
-// Glyph boxes for data/demo-facts.json (when Gemini has no quota): add --boxes
+// Glyph boxes for data/demo-facts.json (when AI Agent has no quota): add --boxes
 import { mkdirSync } from "node:fs";
 import sharp from "sharp";
 
@@ -47,7 +47,7 @@ const fixLabel = `
         fill="#ffffff">Reklam · Lumi Cosmetics</text>`;
 
 // Risky-claims sample (fictional brand, no real person): each text element is kept apart so --boxes
-// can measure it. The first claim spans two lines; Gemini should box the whole sentence. Texts sit far
+// can measure it. The first claim spans two lines; AI Agent should box the whole sentence. Texts sit far
 // enough apart that the chips drawn above each box do not cover the text before it.
 const FONT = `font-family="Helvetica, Arial, sans-serif"`;
 const claimTexts = {
@@ -94,7 +94,7 @@ for (const [name, svg] of Object.entries(variants)) {
   console.log(`public/demo/${name} yazıldı`);
 }
 
-/** Tight box of the drawn pixels of some SVG elements, as Gemini's [ymin, xmin, ymax, xmax] (0–1000). */
+/** Tight box of the drawn pixels of some SVG elements, as AI Agent's [ymin, xmin, ymax, xmax] (0–1000). */
 async function glyphBox(elements) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${elements.join("")}</svg>`;
   const { data, info } = await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });

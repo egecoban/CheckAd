@@ -3,7 +3,7 @@ import type { AssetType } from "@/lib/types";
 import type { Campaign } from "./model";
 
 /**
- * The two-window demo's fixed data (data/demo-campaign.json). Pure: what to seed, which recorded Gemini output
+ * The two-window demo's fixed data (data/demo-campaign.json). Pure: what to seed, which recorded AI Agent output
  * belongs to which demo file, when the pool drops in. No results here: every item goes through the processor.
  */
 

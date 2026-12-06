@@ -4,26 +4,26 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** One step of an analysis: what Gemini extracts (facts) or what CheckAd's own code decides (rules). */
-export type AnalysisStep = { active: string; done: string; by: "gemini" | "code" };
+/** One step of an analysis: what AI Agent extracts (facts) or what CheckAd's own code decides (rules). */
+export type AnalysisStep = { active: string; done: string; by: "agent" | "code" };
 
 export const STORY_STEPS: AnalysisStep[] = [
-  { active: "Görsel okunuyor", done: "Görsel okundu", by: "gemini" },
-  { active: "Yazılar ve konumları çıkarılıyor", done: "Yazılar ve konumları çıkarıldı", by: "gemini" },
+  { active: "Görsel okunuyor", done: "Görsel okundu", by: "agent" },
+  { active: "Yazılar ve konumları çıkarılıyor", done: "Yazılar ve konumları çıkarıldı", by: "agent" },
   { active: "Kurallar uygulanıyor", done: "Kurallar uygulandı", by: "code" },
 ];
 
 export const REELS_STEPS: AnalysisStep[] = [
-  { active: "Video okunuyor", done: "Video okundu", by: "gemini" },
-  { active: "Ekrandaki yazılar aranıyor", done: "Ekrandaki yazılar bulundu", by: "gemini" },
-  { active: "Söylenenler çıkarılıyor", done: "Söylenenler çıkarıldı", by: "gemini" },
+  { active: "Video okunuyor", done: "Video okundu", by: "agent" },
+  { active: "Ekrandaki yazılar aranıyor", done: "Ekrandaki yazılar bulundu", by: "agent" },
+  { active: "Söylenenler çıkarılıyor", done: "Söylenenler çıkarıldı", by: "agent" },
   { active: "Kurallar uygulanıyor", done: "Kurallar uygulandı", by: "code" },
 ];
 
 /** The campaign agent's own fix, after the story steps: label drawn on canvas, then the new image re-read. */
 export const FIX_STEPS: AnalysisStep[] = [
   { active: "Etiket çiziliyor", done: "Etiket çizildi", by: "code" },
-  { active: "Yeniden okunuyor", done: "Yeniden okundu", by: "gemini" },
+  { active: "Yeniden okunuyor", done: "Yeniden okundu", by: "agent" },
 ];
 
 /** Steps of one campaign item; the fix steps appear once the agent starts fixing. */
@@ -57,7 +57,7 @@ export function useAnalysisSteps(steps: AnalysisStep[]) {
   }, []);
   useEffect(() => clear, [clear]);
 
-  const lastFactStep = steps.findLastIndex((s) => s.by === "gemini");
+  const lastFactStep = steps.findLastIndex((s) => s.by === "agent");
 
   /** `paceMs`: time per fact step (live calls are slow; demo mode is quick). */
   const start = useCallback(
@@ -130,16 +130,16 @@ export function AnalysisSteps({ steps, current }: { steps: AnalysisStep[]; curre
               <span
                 className={cn(
                   "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tracking-wide",
-                  s.by === "gemini" ? "bg-brand-100 text-brand-800" : "bg-ink text-white",
+                  s.by === "agent" ? "bg-brand-100 text-brand-800" : "bg-ink text-white",
                 )}
               >
-                {s.by === "gemini" ? "Gemini · gerçek" : "CheckAd · karar"}
+                {s.by === "agent" ? "AI Agent · gerçek" : "CheckAd · karar"}
               </span>
             </li>
           );
         })}
       </ol>
-      <span className="text-[13px]">Gemini yalnızca gerçekleri çıkarır; kararı CheckAd&apos;in kuralları verir.</span>
+      <span className="text-[13px]">AI Agent yalnızca gerçekleri çıkarır; kararı CheckAd&apos;in kuralları verir.</span>
     </span>
   );
 }
@@ -163,8 +163,8 @@ export function MiniSteps({ steps, current }: { steps: AnalysisStep[]; current: 
       <span className="flex items-center gap-1.5 text-[12px] font-semibold text-brand-700">
         <LoaderCircle className="size-3 animate-spin" strokeWidth={2.6} aria-hidden />
         {active.active}
-        <span className={cn("rounded-full px-1.5 text-[10px] font-bold", active.by === "gemini" ? "bg-brand-100 text-brand-800" : "bg-ink text-white")}>
-          {active.by === "gemini" ? "Gemini" : "CheckAd"}
+        <span className={cn("rounded-full px-1.5 text-[10px] font-bold", active.by === "agent" ? "bg-brand-100 text-brand-800" : "bg-ink text-white")}>
+          {active.by === "agent" ? "AI Agent" : "CheckAd"}
         </span>
       </span>
     </span>

@@ -31,7 +31,7 @@ export type SubmissionStatus =
   /** The reading failed (network, quota); the board offers "Tekrar dene". */
   | "failed";
 
-/** One reading of a file: Gemini's facts, the browser's pixel measurements and the rule engine's result. */
+/** One reading of a file: AI Agent's facts, the browser's pixel measurements and the rule engine's result. */
 export type Reading = {
   story?: StoryFacts;
   reels?: ReelsFacts;
@@ -44,10 +44,10 @@ export type Reading = {
 };
 
 export type CheckResult = Reading & {
-  /** The facts came from the recorded Gemini output (demo assets). */
+  /** The facts came from the recorded AI Agent output (demo assets). */
   demo: boolean;
   model: string | null;
-  /** Reels: what Gemini took in (frames, sound, tokens). */
+  /** Reels: what AI Agent took in (frames, sound, tokens). */
   meta?: AnalyzeMeta | null;
   /** The agent's fixed version (stories): label drawn, re-read and re-checked. */
   fixed?: Reading & { verified: boolean };
@@ -75,7 +75,7 @@ export type Submission = {
   /** While analyzing: index into stepsFor(assetType). */
   step?: number;
   error?: string;
-  /** Demo assets only: key of the recorded Gemini output (path under public/demo). */
+  /** Demo assets only: key of the recorded AI Agent output (path under public/demo). */
   demoKey?: string;
   /** Demo assets only: how long the "analysis" is shown, in ms. */
   demoMs?: number;

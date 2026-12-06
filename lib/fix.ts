@@ -55,7 +55,7 @@ export type LabelLayout = {
 
 /**
  * Where the label goes by default: x 4%, y 13% (just below Instagram's top bar), text ~3% of the height.
- * `fontRatios`: text sizes tried, largest first, when the default size has no free spot. Gemini's tight
+ * `fontRatios`: text sizes tried, largest first, when the default size has no free spot. AI Agent's tight
  * box around the label's glyphs is ~64% of the font size (measured 2026-12-05: a 2.2% font read as 1.4%),
  * so the smallest size, 2.6%, still reads as ~1.66% and clears INF_004's 1.5% (minHeightRatio).
  * `gap`: free space kept around the story's own text and subjects (share of the height).
@@ -111,7 +111,7 @@ export function splitLabel(text: string): [string, string] {
  * Lays out the label for an image of the given size. `textWidthAt100` is the label text's width at a
  * 100px font (from canvas measureText), one value per line; labels too wide shrink to fit 92% of the width.
  *
- * `obstacles`: the story's own text, faces and products (Gemini's 0–1000 coordinates). For each size in
+ * `obstacles`: the story's own text, faces and products (AI Agent's 0–1000 coordinates). For each size in
  * LABEL.fontRatios (largest first) the label scans down from y 13%, trying left, centre and right at each
  * height, and takes the first spot that covers none of them while staying between Instagram's top and
  * bottom bars: as large as fits, as high as possible, so it is read at once. If no size has a free spot,
@@ -174,8 +174,8 @@ export function labelLayout(
 }
 
 /**
- * The label as a fact, for demo mode only (when Gemini cannot be reached): the text box CheckAd
- * drew, in Gemini's 0–1000 coordinates. Live mode always re-reads the new image with Gemini.
+ * The label as a fact, for demo mode only (when AI Agent cannot be reached): the text box CheckAd
+ * drew, in AI Agent's 0–1000 coordinates. Live mode always re-reads the new image with AI Agent.
  */
 export function labelAsFact(layout: LabelLayout, width: number, height: number, text: string): StoryText {
   const capHeight = layout.fontSize * (0.75 + (layout.lines - 1) * LABEL.lineHeight);

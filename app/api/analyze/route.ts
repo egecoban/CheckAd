@@ -1,4 +1,4 @@
-import { extractReelsFacts, extractStoryFacts, MissingApiKeyError } from "@/lib/gemini";
+import { extractReelsFacts, extractStoryFacts, MissingApiKeyError } from "@/lib/ai-agent";
 import type { AnalyzeResponse, ReelsAnalyzeResponse } from "@/lib/types";
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -11,11 +11,11 @@ function fail(error: string, status: number) {
   return Response.json({ ok: false, error } satisfies AnalyzeResponse, { status });
 }
 
-function geminiError(err: unknown) {
+function agentError(err: unknown) {
   if (err instanceof MissingApiKeyError) return fail(err.message, 500);
   console.error("[analyze]", err);
   const detail = err instanceof Error ? err.message : String(err);
-  return fail(`Gemini çağrısı başarısız: ${detail}`, 502);
+  return fail(`AI Agent çağrısı başarısız: ${detail}`, 502);
 }
 
 export async function POST(request: Request) {
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
   const started = Date.now();
   try {
     const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
-    // request.signal: when the browser gives up, the Gemini call and the fallback chain stop too.
+    // request.signal: when the browser gives up, the AI Agent call and the fallback chain stop too.
     const { facts, model } = await extractStoryFacts({ base64, mimeType: file.type }, request.signal);
     return Response.json({
       ok: true,
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
       meta: { model, ms: Date.now() - started },
     } satisfies AnalyzeResponse);
   } catch (err) {
-    return geminiError(err);
+    return agentError(err);
   }
 }
 
@@ -68,6 +68,6 @@ async function analyzeReels(file: File, signal: AbortSignal) {
       meta: { model, ms: Date.now() - started, tokens, fps },
     } satisfies ReelsAnalyzeResponse);
   } catch (err) {
-    return geminiError(err);
+    return agentError(err);
   }
 }

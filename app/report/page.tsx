@@ -302,7 +302,7 @@ function ReportSheet({ report }: { report: StoryReport }) {
         <SectionTitle>Yöntem ve sınırlar</SectionTitle>
         <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[14px] leading-relaxed text-ink-soft marker:text-brand-300">
           <li>
-            Görseldeki yazılar ve konumları yapay zekâ (Google Gemini) ile
+            Görseldeki yazılar ve konumları yapay zekâ (AI Agent) ile
             okunur. Yapay zekâ karar vermez; her madde CheckAd’in kural motoru
             tarafından, yazılı kurallara göre değerlendirilir.
           </li>
@@ -393,7 +393,7 @@ function Reading({ check }: { check: ReportCheck }) {
   if (check.reading.kind === "demo") return <>Demo modu · kayıtlı sonuç</>;
   return (
     <>
-      {check.reading.model} · {seconds.format(check.reading.ms / 1000)} sn
+      AI Agent · {seconds.format(check.reading.ms / 1000)} sn
     </>
   );
 }
@@ -583,7 +583,7 @@ function ReelsReportSheet({ report }: { report: ReelsReport }) {
         <Fact term="Video okuma">
           {report.reading.kind === "demo"
             ? "Demo modu · kayıtlı sonuç"
-            : `${report.reading.model} · ${seconds.format(report.reading.ms / 1000)} sn`}
+            : `AI Agent · ${seconds.format(report.reading.ms / 1000)} sn`}
         </Fact>
         <Fact term="Kontrol edilen">{REELS_DISCLOSURE_RULES} madde · m. 23/A, riskli ifadeler</Fact>
         <Fact term="Kontrol tarihi">{created}</Fact>
@@ -645,7 +645,7 @@ function ReelsReportSheet({ report }: { report: ReelsReport }) {
         <SectionTitle>Yöntem ve sınırlar</SectionTitle>
         <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[14px] leading-relaxed text-ink-soft marker:text-brand-300">
           <li>
-            Videodaki yazılar, ekranda kaldıkları süre ve söylenen cümleler yapay zekâ (Google Gemini) ile
+            Videodaki yazılar, ekranda kaldıkları süre ve söylenen cümleler yapay zekâ (AI Agent) ile
             okunur. Yapay zekâ karar vermez; her madde CheckAd’in kural motoru tarafından, yazılı kurallara
             göre değerlendirilir.
           </li>

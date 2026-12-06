@@ -3,7 +3,7 @@ import type { Box2D } from "./types";
 const clamp = (n: number) => Math.min(1000, Math.max(0, n));
 
 /**
- * Makes a Gemini box safe to use: numbers only, clamped to 0–1000,
+ * Makes a AI Agent box safe to use: numbers only, clamped to 0–1000,
  * min/max swapped if the model returned them reversed.
  * Returns null when the input is not a 4-number array.
  */

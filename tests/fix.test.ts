@@ -86,7 +86,7 @@ describe("labelLayout", () => {
     const top = l.y / 1600;
     expect(top).toBeGreaterThanOrEqual(0.31 - 1e-9);
     expect(top + l.height / 1600).toBeLessThanOrEqual(0.354 + 1e-9);
-    // Every size still passes INF_004 as Gemini measures it (glyph box ≈ 64% of the font size).
+    // Every size still passes INF_004 as AI Agent measures it (glyph box ≈ 64% of the font size).
     for (const r of LABEL.fontRatios) expect(r * 0.64).toBeGreaterThanOrEqual(0.015 * 1.05);
   });
   it("shrinks a long label to fit 92% of the width", () => {

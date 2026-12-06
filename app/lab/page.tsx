@@ -10,7 +10,7 @@ import type { AnalyzeResponse } from "@/lib/types";
 
 type Prepared = Awaited<ReturnType<typeof resizeImage>>;
 
-/** M0 test page: upload an image, see Gemini's raw facts and boxes. */
+/** M0 test page: upload an image, see AI Agent's raw facts and boxes. */
 export default function LabPage() {
   const [image, setImage] = useState<Prepared | null>(null);
   const [result, setResult] = useState<AnalyzeResponse | null>(null);
@@ -58,9 +58,9 @@ export default function LabPage() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
       <header>
-        <h1 className="text-2xl font-semibold">CheckAd · Gemini test sayfası (M0)</h1>
+        <h1 className="text-2xl font-semibold">CheckAd · AI Agent test sayfası (M0)</h1>
         <p className="text-sm text-muted-foreground">
-          Bir story görseli yükleyin. Gemini&apos;nin okuduğu yazılar ve kutuları görselin üstünde görünür. Kural
+          Bir story görseli yükleyin. AI Agent&apos;ın okuduğu yazılar ve kutuları görselin üstünde görünür. Kural
           değerlendirmesi yok, yalnızca ham çıktı.
         </p>
       </header>
@@ -102,7 +102,7 @@ export default function LabPage() {
                 <CardHeader>
                   <CardTitle>Okunan yazılar ({result.facts.texts.length})</CardTitle>
                   <CardDescription>
-                    Model: {result.meta.model} · {(result.meta.ms / 1000).toFixed(1)} sn · Görünen markalar:{" "}
+                    AI Agent · {(result.meta.ms / 1000).toFixed(1)} sn · Görünen markalar:{" "}
                     {result.facts.brands_visible.join(", ") || "yok"}
                   </CardDescription>
                 </CardHeader>

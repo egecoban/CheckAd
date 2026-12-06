@@ -70,7 +70,7 @@ const CLAUSE_STOP_RE = /[.,!?:·|\n\r]/;
  * True when the disclosure token at `i` is negated: written together ("#reklamdeğil"), or followed by a
  * negation with at most `maxFillers` filler words in between ("reklam falan değil"). The window ends at
  * punctuation or a line break. It crosses into the next text item only on the same row, with no punctuation
- * at the seam, and only when that item starts with the negation: Gemini returns "#reklam değil" as two items
+ * at the seam, and only when that item starts with the negation: AI Agent returns "#reklam değil" as two items
  * ("#reklam", "değil"), while "Reklam!" + "Değil mi harika?" stays a disclosure.
  */
 export function isNegated(
@@ -233,7 +233,7 @@ function lineAt(text: string, at: number): string {
   return text.slice(start, end === -1 ? undefined : end).trim();
 }
 
-/** A sentence that says the post is not an ad, found by code (CLM_DENIAL, merged with Gemini's ad_denial). */
+/** A sentence that says the post is not an ad, found by code (CLM_DENIAL, merged with AI Agent's ad_denial). */
 export type Denial = { quote: string; box_2d?: Box2D; texts: StoryText[] };
 
 /** A line cut mid-sentence gets "…" (not after . ! ? …, an emoji, or a closing quote or bracket). */
@@ -377,7 +377,7 @@ export function inf002(
     let bareFound = false;
     for (const src of sources) {
       for (const m of src.value.matchAll(handleRe)) {
-        // 2) A regulation phrase right after the handle (Gemini may split it into separate items).
+        // 2) A regulation phrase right after the handle (AI Agent may split it into separate items).
         const after = src.value.slice(m.index, m.index + m[0].length + 60);
         if (phrases.some((p) => after.includes(p))) {
           const original = src.original.slice(

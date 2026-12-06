@@ -1,5 +1,5 @@
 {
-  "_note": "Kural metinleri, madde numaraları ve eşikler. Kod buradan okur. interpretation=true olan eşikler yönetmelikte sayısal değildir; CheckAd yorumudur ve ayarlanabilir. Dayanaklar: docs/MEVZUAT.md. CLM_* kuralları story ve Reels için ortaktır: Gemini iddiayı bir kategoriye (data/claim-categories.json) atar, durum (fail/warn) yalnızca buradaki params.status'tan gelir.",
+  "_note": "Kural metinleri, madde numaraları ve eşikler. Kod buradan okur. interpretation=true olan eşikler yönetmelikte sayısal değildir; CheckAd yorumudur ve ayarlanabilir. Dayanaklar: docs/MEVZUAT.md. CLM_* kuralları story ve Reels için ortaktır: AI Agent iddiayı bir kategoriye (data/claim-categories.json) atar, durum (fail/warn) yalnızca buradaki params.status'tan gelir.",
   "_agentFixable": "agentFixable=true: kampanya ajanının fix.ts ile gerçekten düzeltebildiği kurallar (görsele “Reklam · Marka” etiketi, caption'ın başına ibare). Reels'te video düzenlenmediği için hiçbir kural ajanca düzeltilmez; CLM_* iddiaları influencer düzeltir.",
   "rules": [
     {
@@ -290,7 +290,7 @@
         "list_more": "{list} ve {n} ifade daha",
         "fix_video": "{atKi} “{quote}” cümlesini kesin veya yeniden çekin."
       },
-      "_rewrite": "params.rewrite: düzeltme önizlemesinde riskli cümlenin yerine yazılan şablon ({brand} = reklam veren). Boş = ifade kaldırılır. Kullanıcı metni düzenleyebilir; yeni metin Gemini ile yeniden okunur.",
+      "_rewrite": "params.rewrite: düzeltme önizlemesinde riskli cümlenin yerine yazılan şablon ({brand} = reklam veren). Boş = ifade kaldırılır. Kullanıcı metni düzenleyebilir; yeni metin AI Agent ile yeniden okunur.",
       "_evidence": "params.evidence: kampanya panosunda marka bu kategori için kanıt dosyası (test raporu, uzman yazısı) ekleyebilir; satır pass olur ve messages.evidence gösterilir. İnkâr, bahis, tedavi ve kazanç vaadi kanıtla temizlenmez."
     },
     {
@@ -305,7 +305,7 @@
       },
       "article": "6502 m. 61, Yön. m. 23/A",
       "_verify": "RG 33297 metninden teyit edilecek",
-      "_note": "İki kaynak: kod \"reklam/tanıtım\" kelimesinin olumsuzlandığı satırları bulur (INF_001'in olumsuzlama testi); Gemini başka sözcüklerle ya da sesli inkârı ad_denial kategorisiyle etiketler. Kontrol edilen içerik bir marka kampanyası olduğundan durum fail. Örtülü reklam yasağının madde numarası 6502 metninden ayrıca teyit edilecek.",
+      "_note": "İki kaynak: kod \"reklam/tanıtım\" kelimesinin olumsuzlandığı satırları bulur (INF_001'in olumsuzlama testi); AI Agent başka sözcüklerle ya da sesli inkârı ad_denial kategorisiyle etiketler. Kontrol edilen içerik bir marka kampanyası olduğundan durum fail. Örtülü reklam yasağının madde numarası 6502 metninden ayrıca teyit edilecek.",
       "interpretation": false,
       "precedentIds": [],
       "params": {

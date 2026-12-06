@@ -198,7 +198,7 @@ describe("INF_002 advertiser name", () => {
     expect(r.status).toBe("warn");
   });
 
-  it("passes when Gemini split '@handle' and 'tarafından sağlandı.' into two items", () => {
+  it("passes when AI Agent split '@handle' and 'tarafından sağlandı.' into two items", () => {
     const r = inf002(ctx([t("@lumicosmetics", 120, 0), t("tarafından sağlandı.", 120, 1)]), P002);
     expect(r.status).toBe("pass");
     expect(r.parts[0]).toMatchObject({ key: "pass_phrase", params: { text: "@lumicosmetics tarafından sağlandı" } });
@@ -485,7 +485,7 @@ describe("CLM_DENIAL: a line that says the ad is not an ad (2026-12-05)", () => 
     expect(row.message).not.toContain("arayüzünün");
   });
 
-  it("one row when Gemini tagged the same sentence as ad_denial", () => {
+  it("one row when AI Agent tagged the same sentence as ad_denial", () => {
     const v = evaluateStory(
       story([denial], "", [{ quote: "Kızlar kesinlikle reklam falan değil, … paylaşıyorum!!", box_2d: [920, 60, 995, 940], category: "ad_denial" }]),
     );

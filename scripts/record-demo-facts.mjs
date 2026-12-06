@@ -1,4 +1,4 @@
-// Records real Gemini facts for the sample stories into data/demo-facts.json, so the app can run the
+// Records real AI Agent facts for the sample stories into data/demo-facts.json, so the app can run the
 // demo without network/API (fallback, or forced with /story?demo=1).
 // Needs the dev server running: npm run dev, then node scripts/record-demo-facts.mjs [baseUrl]
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -9,7 +9,7 @@ const FILE = "data/demo-facts.json";
 // Keeps earlier recordings, so a quota error halfway does not lose them.
 const out = existsSync(FILE) ? JSON.parse(readFileSync(FILE, "utf8")) : {};
 out._note =
-  "Örnek story'ler için Gemini'nin gerçek çıktısı (node scripts/record-demo-facts.mjs ile kaydedildi). Yalnızca demo modunda kullanılır.";
+  "Örnek story'ler için AI Agent'ın gerçek çıktısı (node scripts/record-demo-facts.mjs ile kaydedildi). Yalnızca demo modunda kullanılır.";
 let failed = 0;
 
 for (const name of samples) {

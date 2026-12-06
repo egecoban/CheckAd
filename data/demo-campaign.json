@@ -1,5 +1,5 @@
 {
-  "_note": "İki pencereli demo (?demo=1). Kampanyalar, influencer'lar ve hesaplar kurgusaldır. Görseller scripts/make-campaign.mjs ile üretilir; Gemini çıktıları gerçek çağrılardan kaydedilmiştir (data/demo-facts.json, data/demo-reels-facts.json). Sonuçlar burada yazmaz: her içerik kural motorundan, piksel ölçümünden ve ajanın düzeltmesinden geçer.",
+  "_note": "İki pencereli demo (?demo=1). Kampanyalar, influencer'lar ve hesaplar kurgusaldır. Görseller scripts/make-campaign.mjs ile üretilir; AI Agent çıktıları gerçek çağrılardan kaydedilmiştir (data/demo-facts.json, data/demo-reels-facts.json). Sonuçlar burada yazmaz: her içerik kural motorundan, piksel ölçümünden ve ajanın düzeltmesinden geçer.",
   "campaigns": [
     {
       "id": "lumi-yaz",
@@ -18,7 +18,7 @@
       "createdAt": "2026-11-10T09:00:00.000Z"
     }
   ],
-  "_assets": "Dosya yolu (public/demo altında) → içerik türü ve kayıtlı Gemini çıktısının anahtarı. revision: influencer “Revize yolla”ya bastığında demo modunda seçilen hazır v2 dosyası.",
+  "_assets": "Dosya yolu (public/demo altında) → içerik türü ve kayıtlı AI Agent çıktısının anahtarı. revision: influencer “Revize yolla”ya bastığında demo modunda seçilen hazır v2 dosyası.",
   "assets": {
     "campaign/damla-a.png": { "assetType": "story", "facts": "campaign/damla-a.png" },
     "campaign/damla-b.png": { "assetType": "story", "facts": "campaign/damla-b.png", "revision": "campaign/damla-b-v2.png" },

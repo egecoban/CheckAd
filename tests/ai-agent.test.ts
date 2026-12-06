@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { inputTokens, parseReelsFacts, parseStoryFacts } = await import("@/lib/gemini");
+const { inputTokens, parseReelsFacts, parseStoryFacts } = await import("@/lib/ai-agent");
 
 const text = { content: "Merhaba", box_2d: [10, 10, 20, 20], kind: "other" };
 
@@ -87,7 +87,7 @@ describe("Reels transcript and input tokens", () => {
     expect(parseReelsFacts({ duration_s: 5 }).transcript).toEqual([]);
   });
 
-  it("sums Gemini's token counts by modality", () => {
+  it("sums AI Agent's token counts by modality", () => {
     expect(inputTokens([{ modality: "TEXT", tokenCount: 112 }, { modality: "VIDEO", tokenCount: 910 }, { modality: "AUDIO", tokenCount: 304 }])).toEqual({
       video: 910,
       audio: 304,

@@ -1,5 +1,5 @@
 {
-  "_note": "Örnek Reels videoları için Gemini'nin gerçek çıktısı (node scripts/probe-reels.mjs <video> --save ile kaydedildi). Yalnızca demo modunda kullanılır.",
+  "_note": "Örnek Reels videoları için AI Agent'ın gerçek çıktısı (node scripts/probe-reels.mjs <video> --save ile kaydedildi). Yalnızca demo modunda kullanılır.",
   "reels-bad.mp4": {
     "duration_s": 9.5,
     "onscreen_texts": [
@@ -62,9 +62,9 @@
     ]
   },
   "_readings": {
-    "_note": "Kaydın alındığı gerçek Gemini çağrısının bilgisi (model, süre, girdi token'ları). Demo modunda 'Gemini ne gördü, ne duydu' kartında gösterilir.",
+    "_note": "Kaydın alındığı gerçek AI Agent çağrısının bilgisi (model, süre, girdi token'ları). Demo modunda 'AI Agent ne gördü, ne duydu' kartında gösterilir.",
     "reels-bad.mp4": {
-      "model": "gemini-3.5-flash-lite",
+      "model": "AI Agent",
       "ms": 4605,
       "tokens": {
         "video": 910,

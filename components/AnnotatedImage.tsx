@@ -40,7 +40,7 @@ function textWidth(text: string, fontFamily: string): number {
 }
 
 /**
- * Image with boxes drawn on top. Boxes use Gemini's 0–1000 coordinates as CSS
+ * Image with boxes drawn on top. Boxes use AI Agent's 0–1000 coordinates as CSS
  * percentages, so they stay aligned at any display size. Each label chip goes to a spot around its box
  * that covers no text (lib/label-layout.ts); where there is none, the box gets a small "!" badge and
  * the chip shows only while that box is active.
@@ -63,7 +63,7 @@ export function AnnotatedImage({
   activeId?: string | string[] | null;
   className?: string;
   imgClassName?: string;
-  /** Other text on the image (all boxes Gemini read): chips avoid covering it. */
+  /** Other text on the image (all boxes AI Agent read): chips avoid covering it. */
   obstacles?: Box2D[];
   /**
    * For print (no hover): crowded badges get numbers, and a legend under the image names them.

@@ -4,9 +4,9 @@ env.loadEnvConfig(process.cwd(), true);
 const { GoogleGenAI } = await import("@google/genai");
 import { readFileSync } from "node:fs";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+const ai = new GoogleGenAI({ apiKey: process.env.AI_AGENT_API_KEY });
 const img = readFileSync(process.argv[2]).toString("base64");
-const model = process.argv[3] ?? "gemini-3.8-flash";
+const model = process.argv[3] ?? process.env.AI_AGENT_MODEL;
 const levels = (process.argv[4] ?? "MINIMAL,LOW").split(",");
 const prompt =
   'Return every legible text line in the image as JSON {"texts":[{"content":string,"box_2d":[ymin,xmin,ymax,xmax]}]} with coordinates normalized 0-1000. Hashtags separate.';
