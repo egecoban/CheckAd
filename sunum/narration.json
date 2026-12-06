@@ -1,10 +1,11 @@
 {
-  "_note": "Demo videosunun seslendirmesi (ElevenLabs, eleven_v4, Türkçe). Her parça bir sahneye denk gelir; video parçaları seslendirme süresine göre hızlandırılır. Model adı geçmez, yalnızca 'AI Agent' denir.",
+  "_note": "Demo videosunun seslendirmesi (ElevenLabs, eleven_v4, Türkçe). Her parça bir sahneye denk gelir; video parçaları seslendirme süresine göre hızlandırılır. Model adı geçmez, yalnızca 'AI Agent' denir. \"say\" seslendirilen metindir (CheckAd → Çeked, doğru telaffuz için); \"text\" altyazıdır.",
   "voice": "EXAVITQu4vr4xnSDxMaL",
   "segments": [
     {
       "id": "intro",
-      "text": "CheckAd, influencer reklamlarını yayına girmeden önce yönetmeliğe göre kontrol ediyor."
+      "text": "CheckAd, influencer reklamlarını yayına girmeden önce yönetmeliğe göre kontrol ediyor.",
+      "say": "Çeked, influencer reklamlarını yayına girmeden önce yönetmeliğe göre kontrol ediyor."
     },
     {
       "id": "send",
@@ -16,7 +17,8 @@
     },
     {
       "id": "damla",
-      "text": "Damla'nın story'sinde reklam ibaresi yok, üstelik bir tedavi iddiası var. CheckAd ihlali işaretliyor, maddesini gösteriyor ve revize mesajını hazır yazıyor."
+      "text": "Damla'nın story'sinde reklam ibaresi yok, üstelik bir tedavi iddiası var. CheckAd ihlali işaretliyor, maddesini gösteriyor ve revize mesajını hazır yazıyor.",
+      "say": "Damla'nın story'sinde reklam ibaresi yok, üstelik bir tedavi iddiası var. Çeked ihlali işaretliyor, maddesini gösteriyor ve revize mesajını hazır yazıyor."
     },
     {
       "id": "agent",
@@ -40,7 +42,8 @@
     },
     {
       "id": "outro",
-      "text": "CheckAd ile her reklam yayına girmeden önce kontrol edilir."
+      "text": "CheckAd ile her reklam yayına girmeden önce kontrol edilir.",
+      "say": "Çeked ile her reklam, yayına girmeden önce kontrol edilir."
     }
   ]
 }

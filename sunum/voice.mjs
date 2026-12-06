@@ -16,16 +16,15 @@ for (const s of segments.filter((s) => !only.length || only.includes(s.id))) {
     method: "POST",
     headers: { "xi-api-key": key, "content-type": "application/json" },
     body: JSON.stringify({
-      text: s.text,
+      text: s.say ?? s.text,
       model_id: "eleven_v4",
       language_code: "tr",
-      apply_text_normalization: "on",
-      voice_settings: { stability: 0.5, similarity_boost: 0.8 },
+      voice_settings: { stability: 0.6, similarity_boost: 0.8 },
     }),
   });
   if (!res.ok) throw new Error(`${s.id}: ${res.status} ${(await res.text()).slice(0, 300)}`);
   fs.writeFileSync(path.join(OUT, `${s.id}.mp3`), Buffer.from(await res.arrayBuffer()));
-  console.log(`${s.id}.mp3 (${s.text.length} karakter)`);
+  console.log(`${s.id}.mp3 (${(s.say ?? s.text).length} karakter)`);
 }
 
 const durations = {};

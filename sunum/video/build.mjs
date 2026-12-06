@@ -37,7 +37,7 @@ for (const b of BEATS) {
     continue;
   }
   const span = b.to - b.from;
-  const rate = Math.min(2.6, Math.max(0.9, span / want));
+  const rate = Math.min(2.6, Math.max(0.6, span / want));
   const len = span / rate;
   clips.push({ ...b, start: t, len, rate });
   t += len;
@@ -45,6 +45,12 @@ for (const b of BEATS) {
 const TOTAL = +(t + 0.1).toFixed(2);
 const voiceAt = {};
 for (const c of clips) if (!c.cont && voiceAt[c.id] === undefined) voiceAt[c.id] = c.start + LEAD;
+// no two lines may overlap: a screen stretch too short for its line would make the next one talk over it
+const order = Object.entries(voiceAt).sort((a, b) => a[1] - b[1]);
+for (let i = 1; i < order.length; i++) {
+  const [prev, at] = order[i - 1];
+  if (at + voiceLen[prev] + 0.2 > order[i][1]) throw new Error(`ses üst üste biniyor: ${prev} → ${order[i][0]}`);
+}
 
 const f2 = (n) => n.toFixed(2);
 const screens = clips.filter((c) => c.kind === "screen");
